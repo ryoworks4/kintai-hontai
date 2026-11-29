@@ -39,6 +39,20 @@
     </div>
 
     <div id="面-今日" role="tabpanel" aria-labelledby="タブ-今日">
+      <div class="card visit" id="訪問" hidden>
+        <h2>訪問</h2>
+        <div class="punch">
+          <button type="button" id="訪問の出発">訪問の出発<small id="訪問の出発の時刻">—</small></button>
+        </div>
+        <p class="muted small">家を出る時に「訪問の出発」を押します。訪問と記録が終わったら、訪問の長さを下から選んで押します。</p>
+        <div class="punch three">
+          <button type="button" class="out" id="20分で終了">20分で終了<small id="20分で終了の時刻">—</small></button>
+          <button type="button" class="out" id="40分で終了">40分で終了<small id="40分で終了の時刻">—</small></button>
+          <button type="button" class="out" id="60分で終了">60分で終了<small id="60分で終了の時刻">—</small></button>
+        </div>
+        <p class="muted small">研修・会議・事業所での待機は下の「出勤」「退勤」を押します。</p>
+      </div>
+
       <div class="card">
         <h2>出勤・退勤</h2>
         <div class="punch">
@@ -65,6 +79,15 @@
           <button type="button" class="btn" id="日報を送る">日報を送る</button>
           <span class="muted small" id="日報の状態" role="status"></span>
         </div>
+      </div>
+
+      <div class="card" id="家の記録">
+        <h2>家で書く記録</h2>
+        <div class="punch">
+          <button type="button" id="記録の開始">記録の開始<small id="記録の開始の時刻">—</small></button>
+          <button type="button" class="out" id="記録の終了">記録の終了<small id="記録の終了の時刻">—</small></button>
+        </div>
+        <p class="muted small">訪問の記録や報告書を、家などで後から書く時だけ押します。</p>
       </div>
 
       <div class="card night" id="夜" hidden>

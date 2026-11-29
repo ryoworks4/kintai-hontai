@@ -188,7 +188,8 @@
       表.appendChild(作る('tr', {}, [
         作る('td', { class: 'mono', text: 月日(r.時刻) + ' ' + 時分(r.時刻) }),
         作る('td', { text: r.名前 }),
-        作る('td', {}, [作る('span', { class: 'tag ' + (r.種類 === '出勤' ? 'in' : 'out'), text: r.種類 })])
+        作る('td', {}, [作る('span', { class: 'tag ' + (r.種類 === '出勤' || r.種類 === '訪問出発' || r.種類 === '記録開始' ? 'in' : 'out'),
+          text: 種類の名前(r) })])
       ]));
     });
     if (!中身.記録.length) 表.appendChild(作る('tr', {}, [作る('td', { colspan: '3', class: 'muted', text: 'まだ記録はありません' })]));
@@ -221,7 +222,8 @@
     if (月の中身 && (月の中身.職員.職員ID !== 職員ID || 月の中身.月 !== 見る月)) 月を消す();
     要素('月の状態').textContent = '読み込んでいます…';
     送り直しつきで送る({ 操作: '1か月の表', トークン: 鍵, 職員ID: 職員ID, 月: 見る月 }, function (r) {
-      return !!r.職員 && r.職員.職員ID === 職員ID && typeof r.職員.名前 === 'string' && r.月 === 見る月 &&
+      return !!r.職員 && r.職員.職員ID === 職員ID && typeof r.職員.名前 === 'string' &&
+          (r.職員.雇用 === '常勤' || r.職員.雇用 === '非常勤') && r.月 === 見る月 &&
           Array.isArray(r.日) && r.日.length >= 28 &&
           r.日.every(function (d) { return 代表の日か(d) && d.日付.slice(0, 7) === 見る月; }) &&
           合計の形か(r.合計) && Array.isArray(r.直した記録) && r.直した記録.every(直しの形か);
@@ -264,7 +266,14 @@
   function 代表の日か(d) { return 日の形か(d, true) && typeof d.前後が重なる === 'boolean'; }
 
   function 合計の形か(g) {
-    return !!g && ['働いた分', '差分', '給与へ分', '確認待ち', '夜の回数', '重なる日'].every(function (k) { return typeof g[k] === 'number'; });
+    return !!g && ['働いた分', '差分', '給与へ分', '確認待ち', '夜の回数', '重なる日', '訪問20', '訪問40', '訪問60', '訪問の時間', '訪問の印', '記録の時間']
+        .every(function (k) { return typeof g[k] === 'number'; });
+  }
+
+  /** 打刻の種類の、画面に出す名前（非常勤 A）。訪問の終了は選んだ分を添える */
+  function 種類の名前(r) {
+    return r.種類 === '訪問出発' ? '訪問の出発' : r.種類 === '訪問終了' ? '訪問の終了（' + r.分 + '分）' :
+        r.種類 === '記録開始' ? '記録の開始' : r.種類 === '記録終了' ? '記録の終了' : r.種類;
   }
 
   function 直しの形か(r) {
@@ -275,7 +284,8 @@
 
   /** 裏と同じ足し方（1日を置き換えた時に、読み直さずに合計を出す） */
   function 合計を出す(日) {
-    var g = { 働いた分: 0, 差分: 0, 給与へ分: 0, 確認待ち: 0, 夜の回数: 0, 重なる日: 0 };
+    var g = { 働いた分: 0, 差分: 0, 給与へ分: 0, 確認待ち: 0, 夜の回数: 0, 重なる日: 0,
+      訪問20: 0, 訪問40: 0, 訪問60: 0, 訪問の時間: 0, 訪問の印: 0, 記録の時間: 0 };
     日.forEach(function (d) {
       if (d.働いた分 !== null) g.働いた分 += d.働いた分;
       if (d.差分 !== null && d.差分 > 0) g.差分 += d.差分;
@@ -283,6 +293,12 @@
       if (d.確認 === '確認待ち') g.確認待ち++;
       if (d.前後が重なる) g.重なる日++;
       g.夜の回数 += d.夜.filter(function (n) { return !n.数えない; }).length;
+      d.訪問.forEach(function (n) {
+        if (n.分) g['訪問' + n.分]++;
+        if (n.時間 !== null) g.訪問の時間 += n.時間;
+        if (n.出発なし || n.終了なし || n.長すぎる) g.訪問の印++;
+      });
+      d.記録.forEach(function (n) { if (n.時間 !== null) g.記録の時間 += n.時間; });
     });
     return g;
   }
@@ -312,6 +328,20 @@
         作る('b', { class: 'mono', text: g.重なる日 + '日' })
       ]));
     }
+    // 非常勤の訪問（件数は選んだ分ごと）と、家で書く記録の時間（非常勤 A 7）。非常勤か、ある時だけ出す
+    var 訪問の件数 = g.訪問20 + g.訪問40 + g.訪問60;
+    var 足す合計 = [];
+    if (中身.職員.雇用 === '非常勤' || 訪問の件数) {
+      足す合計.push(['訪問', '20分 ' + g.訪問20 + '件・40分 ' + g.訪問40 + '件・60分 ' + g.訪問60 + '件', false]);
+      足す合計.push(['訪問の時間（出発〜終了）', 時間の表示(g.訪問の時間), false]);
+      if (g.訪問の印) 足す合計.push(['印のある訪問（出発なし・終了なし・長い）', g.訪問の印 + '件', true]);
+    }
+    if (g.記録の時間) 足す合計.push(['家で書いた記録', 時間の表示(g.記録の時間), false]);
+    足す合計.forEach(function (x) {
+      合計.appendChild(作る('div', { class: 'sum' + (x[2] ? ' wait' : '') }, [
+        作る('span', { class: 'muted small', text: x[0] }), 作る('b', { class: 'mono', text: x[1] })
+      ]));
+    });
 
     // 記録の無い日が続く所は1行にまとめ、押すと開く（2026-10-18 矢作さん：月の大半が空の行で長い）
     var 表 = 要素('月の表');
@@ -343,7 +373,7 @@
 
   /** 記録の無い日：出勤・退勤・夜の呼び出しが無く、代表が直した欄も、重なり・確認の印も無い日 */
   function 記録が無い日か(d) {
-    return !d.出勤 && !d.退勤 && !d.夜.length && !d.直した欄.length && !d.前後が重なる && !d.確認;
+    return !d.出勤 && !d.退勤 && !d.夜.length && !d.訪問.length && !d.記録.length && !d.直した欄.length && !d.前後が重なる && !d.確認;
   }
 
   /** 日の並びを、記録の無い日が2日以上続く所（畳める）と、それ以外の1日ずつに分ける。1日だけの空きはまとめない */
@@ -381,7 +411,7 @@
       }
       月を描く();
     });
-    return 作る('tr', { class: 'empty fold' }, [作る('td', { colspan: '8' }, [b])]);
+    return 作る('tr', { class: 'empty fold' }, [作る('td', { colspan: '9' }, [b])]);
   }
 
   function 欄の名前(欄) {
@@ -403,7 +433,7 @@
   }
 
   function 行を作る(d) {
-    var 記録あり = !!(d.出勤 || d.退勤 || d.夜.length);
+    var 記録あり = !!(d.出勤 || d.退勤 || d.夜.length || d.訪問.length || d.記録.length);
     var tr = 作る('tr', { class: d.確認 === '確認待ち' || d.前後が重なる ? 'wait' : (記録あり ? '' : 'empty') });
 
     tr.appendChild(作る('td', { text: 日付の表示(d.日付) }));
@@ -446,6 +476,27 @@
     var 夜の申請 = (d.申請から || []).filter(function (k) { return k === '出発' || k === '帰着'; });
     if (夜の申請.length) 夜.appendChild(作る('span', { class: 'pill no', text: '申請から ' + 夜の申請.join('・') }));
     tr.appendChild(夜);
+
+    // 非常勤の訪問と家で書く記録（非常勤 A 4〜6）。押し忘れと長すぎる訪問は赤い文字で印
+    var 訪問 = 作る('td', { class: 'mono' });
+    var 線 = 0;
+    var 改行 = function () { if (線++) 訪問.appendChild(作る('br')); };
+    d.訪問.forEach(function (n) {
+      改行();
+      訪問.appendChild(字(n.出発 ? その日の時分(n.出発, d.日付) : '出発なし', false, n.出発 ? '' : 'missing'));
+      訪問.appendChild(document.createTextNode('→'));
+      訪問.appendChild(字(n.終了 ? その日の時分(n.終了, d.日付) : '終了なし', false, n.終了 ? '' : 'missing'));
+      if (n.分) 訪問.appendChild(作る('b', { text: ' ' + n.分 + '分' }));
+      if (n.長すぎる) 訪問.appendChild(作る('span', { class: 'missing small', text: ' 長い（' + 時間の表示(n.時間) + '）' }));
+    });
+    d.記録.forEach(function (n) {
+      改行();
+      訪問.appendChild(作る('span', { class: 'muted small', text: '記録 ' }));
+      訪問.appendChild(字(n.開始 ? その日の時分(n.開始, d.日付) : '開始なし', false, n.開始 ? '' : 'missing'));
+      訪問.appendChild(document.createTextNode('→'));
+      訪問.appendChild(字(n.終了 ? その日の時分(n.終了, d.日付) : '終了なし', false, n.終了 ? '' : 'missing'));
+    });
+    tr.appendChild(訪問);
 
     var 直す = 作る('button', { type: 'button', class: 'btn ghost small', text: 開いている直し === d.日付 ? '閉じる' : '直す' });
     直す.disabled = 直している;
@@ -610,7 +661,7 @@
       });
     });
 
-    return 作る('tr', { class: 'fix-row' }, [作る('td', { colspan: '8' }, [用紙])]);
+    return 作る('tr', { class: 'fix-row' }, [作る('td', { colspan: '9' }, [用紙])]);
   }
 
   function 理由の選択肢一覧() {

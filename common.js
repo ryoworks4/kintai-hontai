@@ -778,6 +778,16 @@ function 日の形か(d, 管理者向け) {
         return !!n && typeof n.出発ID === 'string' && 時刻か(n.出発) && 時刻か(n.帰着) && 分か(n.分) && typeof n.数えない === 'boolean' &&
             typeof n.当番でない === 'boolean';
       }) &&
+      // 非常勤 A: 訪問（選んだ分は 20・40・60 か無し）と、家で書く記録
+      Array.isArray(d.訪問) && d.訪問.every(function (n) {
+        return !!n && typeof n.出発ID === 'string' && typeof n.終了ID === 'string' && 時刻か(n.出発) && 時刻か(n.終了) &&
+            (n.分 === null || n.分 === 20 || n.分 === 40 || n.分 === 60) && 分か(n.時間) &&
+            typeof n.出発なし === 'boolean' && typeof n.終了なし === 'boolean' && typeof n.長すぎる === 'boolean';
+      }) &&
+      Array.isArray(d.記録) && d.記録.every(function (n) {
+        return !!n && typeof n.開始ID === 'string' && typeof n.終了ID === 'string' && 時刻か(n.開始) && 時刻か(n.終了) &&
+            分か(n.時間) && typeof n.開始なし === 'boolean' && typeof n.終了なし === 'boolean';
+      }) &&
       (!管理者向け || (typeof d.確認 === 'string' && typeof d.給与へ分 === 'number' &&
           Array.isArray(d.直した欄) && d.直した欄.every(function (k) { return typeof k === 'string'; })));
 }
