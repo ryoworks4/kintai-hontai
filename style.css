@@ -452,15 +452,30 @@ body:not(.help-sheet):not(.help-mini):has(.chat-fab:not([hidden])) .page { paddi
 body:not(.help-sheet):not(.help-mini):has(.chat-fab:not([hidden])) .page.with-tabs { padding-bottom: calc(var(--tabs-h) + 88px); }
 @media (min-width: 761px) { #一覧へ戻る { display: none; } }
 
-/* 説明書（setsumei.html・2026-11-29）。写真はスマホの幅の画面（2倍で撮った PNG） */
+/* 説明書（setsumei.html・2026-11-29）。写真はスマホの幅の画面（2倍で撮った PNG）。
+   名前は m- で始める（アプリの .note・.faq と重なると、枠の線が勝手に付いて文字が線にくっついた。2026-11-29 矢作さん「見にくい」） */
 .manual p { margin: 0; line-height: 1.7; }
-.manual a.btn { display: inline-block; text-decoration: none; }
-.manual .steps { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; line-height: 1.6; }
-.manual figure { margin: 0; }
-.manual figure img { display: block; width: 100%; max-width: 300px; height: auto; border: 1px solid var(--line); border-radius: 12px; }
-.manual figcaption { margin-top: 4px; font-size: .82rem; color: var(--muted); }
-.manual .note { font-size: .9rem; color: var(--muted); }
-.manual .faq { margin: 0; display: grid; gap: 4px; }
-.manual .faq dt { font-weight: 700; margin-top: 8px; }
-.manual .faq dt:first-child { margin-top: 0; }
-.manual .faq dd { margin: 0; line-height: 1.6; }
+.manual a.btn { display: inline-block; text-decoration: none; min-height: 44px; padding: 10px 16px; font-size: 1rem; }
+.manual figure { margin: 4px 0 0; }
+.manual figure img { display: block; width: 100%; max-width: 280px; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+.manual figcaption { margin-top: 4px; font-size: .8rem; color: var(--muted); }
+/* 手順：1行に1つ。左に「いつ・何を」、右に押すボタン（画面と同じ緑） */
+.m-steps { margin: 0; padding-left: 1.5em; display: grid; gap: 10px; }
+.m-steps li { line-height: 1.6; }
+.m-steps li::marker { font-weight: 700; color: var(--accent); }
+.m-do { margin-right: 8px; }
+.m-btn { display: inline-block; margin: 2px 2px; padding: 2px 10px; border-radius: 8px; background: var(--accent); color: var(--accent-ink);
+  font-weight: 700; font-size: .9em; line-height: 1.6; white-space: nowrap; }
+.m-btn.m-night { background: var(--night); color: var(--surface); }
+.m-btn.m-ghost { background: var(--surface); color: var(--accent); border: 1px solid var(--accent); }
+.m-btns { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.m-btns .m-btn { margin: 0; }
+.m-sub { margin: 6px 0 0; font-size: .95rem; }
+.m-list { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; line-height: 1.6; }
+.m-note { font-size: .92rem; }
+/* こんな時：1つずつ区切る。題は太字、答えはその下 */
+.m-faq { margin: 0; display: grid; }
+.m-faq > div { padding: 12px 0; border-top: 1px solid var(--line); }
+.m-faq > div:first-child { border-top: 0; padding-top: 2px; }
+.m-faq dt { font-weight: 700; margin-bottom: 4px; }
+.m-faq dd { margin: 0; line-height: 1.7; }
