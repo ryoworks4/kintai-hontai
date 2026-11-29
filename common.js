@@ -18,15 +18,15 @@ var 送り直しの間 = [0, 1000, 3000];   // 送り直しつきで送る() の
  * 裏に1回送る。返すのは { 届いた, 応答 }。
  * 届いた=false は「送れたか分からない」。通信の失敗・時間切れ・形の違う応答をまとめてこう扱う
  * （公開直後に、打刻を送ったのに別の応答が返ったことがある）。
- * 形が正しいか は ok:true の応答の形を確かめる関数。
+ * 形が正しいか は ok:true の応答の形を確かめる関数。待ち時間 を渡さなければ 応答の待ち時間（画像つきの聞くだけ長くする）。
  */
-function 送る(依頼, 形が正しいか) {
+function 送る(依頼, 形が正しいか, 待ち時間) {
   // どの依頼への返事かを照合するための印。送り直す時は同じ依頼を渡すので、同じ印のまま
   if (!依頼.依頼ID) 依頼.依頼ID = 新しい操作ID();
   var 止め = typeof AbortController === 'function' ? new AbortController() : null;
   var 時間切れ;
   var 待つ = new Promise(function (済む) {
-    時間切れ = setTimeout(function () { if (止め) 止め.abort(); 済む(null); }, 応答の待ち時間);
+    時間切れ = setTimeout(function () { if (止め) 止め.abort(); 済む(null); }, 待ち時間 || 応答の待ち時間);
   });
   var 通信 = fetch(送り先, {
     method: 'POST',
@@ -144,11 +144,12 @@ function 画面を切り替える(見せる) {
     if (el) el.hidden = id !== 見せる;
   });
   // 「？ 使い方」は本体を見せている時だけ（登録の画面・読み込み中・断られた時には出さない）
-  var 開く = 要素('使い方を開く');
+  var 開く = 要素('使い方を開く'), 吹き出し = 要素('聞くを開く');
   if (開く) {
     開く.hidden = 見せる !== '本体';
     if (見せる !== '本体' && 使い方.開いている) 使い方を閉じる();
   }
+  if (吹き出し) 吹き出し.hidden = 見せる !== '本体' || !やりとり.鍵;
 }
 
 /** 画面の上の知らせの帯。文に null を渡すと消す。ボタン = { 名前, 押したら } */
@@ -170,26 +171,32 @@ function 知らせる(文, ボタン) {
 // 「小さくする」で帯にできる。説明の中の緑のボタンを押すと、画面の本物のボタンが光る。
 
 var 横に並べる幅 = 900;   // これより狭い画面は下半分に出す
-var 使い方 = { 画面: '', ページ: '', 開いている: false, 小さい: false, 一言の時計: 0, 光の時計: 0 };
+// 面 ＝ 出している中身。'使い方'（？）か '聞く'（右下の吹き出し）。同じ場所に、どちらか1つだけ開く
+var 使い方 = { 画面: '', ページ: '', 面: '使い方', 開いている: false, 小さい: false, 一言の時計: 0, 光の時計: 0 };
 
 /** 画面 = '代表' / '職員'。ページはタブを選んだ時に 使い方のページ() で渡す */
 function 使い方を用意する(画面) {
   使い方.画面 = 画面;
   要素('使い方を開く').addEventListener('click', function () {
-    if (使い方.開いている && !使い方.小さい) 使い方を閉じる(); else 使い方を開く();
+    if (使い方.開いている && 使い方.面 === '使い方' && !使い方.小さい) 使い方を閉じる(); else 使い方を開く();
   });
   要素('使い方を閉じる').addEventListener('click', 使い方を閉じる);
   要素('使い方を小さく').addEventListener('click', function () { 使い方.小さい = !使い方.小さい; 使い方の置き方(); });
   if (typeof window.addEventListener === 'function') window.addEventListener('resize', 使い方の置き方);
 }
 
-/** タブを変えた時。開いていれば、そのページの説明に描き直す */
+/** タブを変えた時。開いていれば、そのページの説明（聞くなら「〜から送ります」）に描き直す */
 function 使い方のページ(名) {
   使い方.ページ = 名;
-  if (使い方.開いている) 使い方を描く();
+  if (使い方.開いている) 面を描く();
+}
+
+function 面を描く() {
+  if (使い方.面 === '聞く') やりとりを描く(); else 使い方を描く();
 }
 
 function 使い方を開く() {
+  使い方.面 = '使い方';
   使い方.開いている = true;
   使い方.小さい = false;
   使い方を描く();
@@ -213,7 +220,9 @@ function 使い方の置き方() {
   document.body.classList.toggle('help-side', 開 && 横);
   document.body.classList.toggle('help-sheet', 開 && !横 && !小さい);
   document.body.classList.toggle('help-mini', 小さい);
-  開く.setAttribute('aria-expanded', String(開 && !小さい));
+  開く.setAttribute('aria-expanded', String(開 && 使い方.面 === '使い方' && !小さい));
+  var 吹き出し = 要素('聞くを開く');
+  if (吹き出し) 吹き出し.setAttribute('aria-expanded', String(開 && 使い方.面 === '聞く' && !小さい));
   小.hidden = 横;
   小.textContent = 小さい ? '⌃' : '⌄';
   小.setAttribute('aria-label', 小さい ? '大きくする' : '小さくする');
@@ -279,6 +288,11 @@ function 使い方を描く() {
     共.appendChild(塊);
   });
   中.appendChild(作る('details', { class: 'common' }, [作る('summary', { text: 'どのページでも同じこと' }), 共]));
+  if (やりとり.鍵) {
+    var 聞く = 作る('button', { type: 'button', class: 'btn ghost to-ask', text: 'それでも分からない時は聞く' });
+    聞く.addEventListener('click', 聞くを開く);
+    中.appendChild(聞く);
+  }
 }
 
 /**
@@ -323,6 +337,351 @@ function ボタンを光らせる(名) {
   }
   clearTimeout(使い方.光の時計);
   使い方.光の時計 = setTimeout(function () { b.classList.toggle('pointing', false); }, 3000);
+}
+
+// ── 右下の吹き出し：担当（矢作）に聞く（2026-11-24。形は見本 版7）────────────────────
+// 「？」と同じ場所（パソコンは右・スマホは下半分）に開き、説明とは同時に開かない。返事の数は吹き出しに出す。
+// やりとりは自分と担当だけが読む（裏が持ち主を確かめる）。登録が変わったら、前の人のやりとり・下書き・画像を全部捨てる。
+// 送り直しは同じ操作IDのまま（裏で1件にまとまる）。画像は端末で長い辺1600pxの JPEG に縮めてから送る
+
+var 聞くの待ち時間 = 30000;   // 画像つきは送るのに時間がかかるので、ふつうの8秒より長く待つ
+var 画像の長い辺 = 1600, 画像の上限 = 1400000, 画像の数の上限 = 3, 聞く文の上限 = 1000;   // 上限は裏と同じ
+var やりとり = {
+  鍵: null,            // いまのトークンを返す関数（画面ごとに渡す）
+  発言: null,          // 裏の「自分のやりとり」。null はまだ読んでいない
+  読んでいる: false, 読めない: '', 番: 0,   // 番は登録が変わるたびに増やす（前の登録の返事を使わない）
+  下書き: '', 画像: [], 送っている: null, 送り中: false, 一言: '',
+  見た: '',            // この端末で見た、いちばん新しい返事の日時
+  画像の中身: {}       // 発言ID:番号 → { url, 読んでいる, 読めない }
+};
+
+/** 鍵を返す ＝ いまのトークンを返す関数。画面の読み込みが済んでから やりとりを読む() を呼ぶ */
+function やりとりを用意する(鍵を返す) {
+  やりとり.鍵 = 鍵を返す;
+  やりとり.見た = 取り出す('やりとりを見た') || '';
+  要素('聞くを開く').addEventListener('click', function () {
+    if (聞くを開いているか()) 使い方を閉じる(); else 聞くを開く();
+  });
+}
+
+function 聞くを開いているか() { return 使い方.開いている && 使い方.面 === '聞く' && !使い方.小さい; }
+
+function 聞くを開く() {
+  使い方.面 = '聞く';
+  使い方.開いている = true;
+  使い方.小さい = false;
+  やりとりを描く();
+  使い方の置き方();
+  やりとりを読む();
+}
+
+function 発言の形か(m) {
+  return !!m && typeof m === 'object' && typeof m.発言ID === 'string' && (m.向き === '聞く' || m.向き === '返事') &&
+      typeof m.本文 === 'string' && typeof m.画像の数 === 'number' && typeof m.ページ === 'string' && typeof m.日時 === 'string';
+}
+
+/** 自分のやりとりを読む（開いた時・画面を読み込んだ時）。返事の数を吹き出しに出す */
+function やりとりを読む() {
+  var 鍵 = やりとり.鍵 && やりとり.鍵();
+  if (!鍵 || やりとり.読んでいる) return;
+  やりとり.読んでいる = true;
+  var 番 = やりとり.番;
+  送り直しつきで送る({ 操作: '自分のやりとり', トークン: 鍵 }, function (r) {
+    return Array.isArray(r.発言) && r.発言.every(発言の形か);
+  }).then(function (結果) {
+    if (番 !== やりとり.番) return;   // 待っている間に登録が変わった
+    やりとり.読んでいる = false;
+    if (結果.届いた && 結果.応答.ok) {
+      やりとり.発言 = 結果.応答.発言;
+      やりとり.読めない = '';
+    } else {
+      やりとり.読めない = 結果.届いた ? 結果.応答.理由 : '読み込めませんでした。電波のよい所で、もう一度ためしてください。';
+    }
+    返事を見たにする();
+    吹き出しの数を描く();
+    if (聞くを開いているか()) やりとりを描く();
+  });
+}
+
+/** 開いて見えている間に届いた返事を「見た」にする */
+function 返事を見たにする() {
+  if (!聞くを開いているか() || !やりとり.発言) return;
+  var 最後 = '';
+  やりとり.発言.forEach(function (m) { if (m.向き === '返事' && m.日時 > 最後) 最後 = m.日時; });
+  if (最後 > やりとり.見た) { やりとり.見た = 最後; しまう('やりとりを見た', 最後); }
+  吹き出しの数を描く();
+}
+
+function 返事の数() {
+  return (やりとり.発言 || []).filter(function (m) { return m.向き === '返事' && m.日時 > やりとり.見た; }).length;
+}
+
+function 吹き出しの数を描く() {
+  var 数 = 返事の数(), 印 = 要素('聞くの数'), 吹き出し = 要素('聞くを開く');
+  if (!印 || !吹き出し) return;
+  印.textContent = String(数);
+  印.hidden = !数;
+  吹き出し.setAttribute('aria-label', 数 ? '矢作に聞く（新しい返事 ' + 数 + '件）' : '矢作に聞く');
+}
+
+/** 登録が変わった時。前の人のやりとり・下書き・画像・見た印を全部捨て、送っている途中の返事も使わない */
+function やりとりを捨てる() {
+  やりとり.番++;
+  やりとり.読んでいる = false; やりとり.発言 = null; やりとり.読めない = '';
+  やりとり.下書き = ''; 画像を全部外す(); やりとり.送っている = null; やりとり.送り中 = false; やりとり.一言 = '';
+  Object.keys(やりとり.画像の中身).forEach(function (k) { URLを返す(やりとり.画像の中身[k].url); });
+  やりとり.画像の中身 = {};
+  やりとり.見た = ''; しまう('やりとりを見た', null);
+  吹き出しの数を描く();
+  if (聞くを開いているか()) やりとりを描く();
+}
+
+/** 送る時に付ける「どこから聞いたか」。例：職員の画面の「今日」 */
+function 聞いたページ() {
+  var 画 = (typeof 使い方の文 !== 'undefined' && 使い方の文[使い方.画面]) || {};
+  var 頁 = (画.ページ || {})[使い方.ページ];
+  return 使い方.画面 + 'の画面の「' + (頁 ? 頁.題 : 使い方.ページ) + '」';
+}
+
+function やりとりを描く() {
+  var 中 = 要素('使い方の中身');
+  var 打っていた = typeof document.activeElement !== 'undefined' && document.activeElement && document.activeElement.id === '聞く文';
+  中.textContent = '';
+  要素('使い方の知らせ').hidden = true;
+  要素('使い方の題').textContent = '分からない所を聞く';
+  中.appendChild(作る('p', { class: 'muted small', text: '分からない所を書いて送ると、システムの担当（矢作）から返事が届きます。' }));
+
+  var 列 = 作る('div', { class: 'thread', id: 'やりとりの列' });
+  if (やりとり.発言 === null) {
+    列.appendChild(作る('p', { class: 'muted small', text: やりとり.読めない || '読み込んでいます…' }));
+  } else if (!やりとり.発言.length) {
+    列.appendChild(作る('p', { class: 'muted small', text: '送った質問と返事が、ここに並びます。' }));
+  } else {
+    やりとり.発言.forEach(function (m) { 列.appendChild(発言を描く(m)); });
+  }
+  if (やりとり.読めない) {
+    var 読み直す = 作る('button', { type: 'button', class: 'btn ghost', text: '読み直す' });
+    読み直す.addEventListener('click', やりとりを読む);
+    列.appendChild(作る('p', { class: 'warn-text small' }, [やりとり.発言 === null ? '' : やりとり.読めない + ' ', 読み直す]));
+  }
+  中.appendChild(列);
+  中.appendChild(聞く欄を作る());
+  中.appendChild(スクショの撮り方());
+  if (打っていた && 要素('聞く文') && typeof 要素('聞く文').focus === 'function') 要素('聞く文').focus();
+}
+
+function 発言を描く(m) {
+  var 自分 = m.向き === '聞く';
+  var 箱 = 作る('div', { class: 'msg' + (自分 ? ' me' : '') }, [
+    作る('p', { class: 'who', text: (自分 ? (m.ページ || '自分') : '矢作') + '　' + 月日(m.日時) + ' ' + 時分(m.日時) })
+  ]);
+  if (m.本文) 箱.appendChild(作る('p', { class: 'body', text: m.本文 }));
+  for (var i = 0; i < m.画像の数; i++) 箱.appendChild(画像の欄(m.発言ID, i));
+  return 箱;
+}
+
+/** 発言の画像。押した時に1枚ずつ読む（1枚で最大1MBあるので、開いただけでは読まない） */
+function 画像の欄(発言ID, 番号) {
+  var 中身 = やりとり.画像の中身[発言ID + ':' + 番号];
+  if (中身 && 中身.url) return 作る('img', { class: 'msg-img', src: 中身.url, alt: '付けた画像 ' + (番号 + 1) });
+  var 文 = 中身 && 中身.読んでいる ? '画像を読み込んでいます…' : 中身 && 中身.読めない ? '画像を読めませんでした（もう一度押す）' : '画像 ' + (番号 + 1) + ' を見る';
+  var b = 作る('button', { type: 'button', class: 'btn ghost img-btn', text: 文 });
+  b.addEventListener('click', function () { 発言の画像を読む(発言ID, 番号); });
+  return b;
+}
+
+function 発言の画像を読む(発言ID, 番号) {
+  var キー = 発言ID + ':' + 番号, 鍵 = やりとり.鍵 && やりとり.鍵(), 番 = やりとり.番;
+  var 中身 = やりとり.画像の中身[キー] = やりとり.画像の中身[キー] || {};
+  if (!鍵 || 中身.読んでいる || 中身.url) return;
+  中身.読んでいる = true; 中身.読めない = false;
+  やりとりを描く();
+  送る({ 操作: '画像を見る', トークン: 鍵, 発言ID: 発言ID, 番号: 番号 }, function (r) {
+    return r.発言ID === 発言ID && r.番号 === 番号 && (r.種類 === 'image/jpeg' || r.種類 === 'image/png') && typeof r.中身 === 'string';
+  }, 聞くの待ち時間).then(function (結果) {
+    if (番 !== やりとり.番) return;
+    中身.読んでいる = false;
+    if (結果.届いた && 結果.応答.ok) 中身.url = base64からURL(結果.応答.種類, 結果.応答.中身);
+    else 中身.読めない = true;
+    if (聞くを開いているか()) やりとりを描く();
+  });
+}
+
+function base64からURL(種類, 中身) {
+  var 字 = atob(中身), バイト = new Uint8Array(字.length);
+  for (var i = 0; i < 字.length; i++) バイト[i] = 字.charCodeAt(i);
+  return URL.createObjectURL(new Blob([バイト], { type: 種類 }));
+}
+
+function URLを返す(url) {
+  if (url && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
+}
+
+function 聞く欄を作る() {
+  var 送れない = !!やりとり.送っている;   // 送れたか分からない間は、同じ中身を「もう一度送る」だけにする
+  var 文 = 作る('textarea', { id: '聞く文', class: 'input', rows: '3', maxlength: String(聞く文の上限) });
+  文.value = やりとり.下書き;
+  文.disabled = 送れない;
+  文.addEventListener('input', function () { やりとり.下書き = 文.value; });
+  // スクショを貼り付けたら、画像として付ける（パソコン）
+  文.addEventListener('paste', function (e) {
+    var 物 = e && e.clipboardData && e.clipboardData.files;
+    if (物 && 物.length) { e.preventDefault(); 画像を足す(物); }
+  });
+  var 選ぶ = 作る('input', { id: '聞く画像', type: 'file', accept: 'image/*', multiple: 'multiple', class: 'file-hidden' });
+  選ぶ.addEventListener('change', function () { 画像を足す(選ぶ.files); 選ぶ.value = ''; });
+  var 付ける = 作る('button', { type: 'button', class: 'btn ghost', id: '画像を付ける', text: '画像を付ける' });
+  付ける.disabled = 送れない || やりとり.画像.length >= 画像の数の上限;
+  付ける.addEventListener('click', function () { 選ぶ.click(); });
+  var 送 = 作る('button', { type: 'button', class: 'btn', id: '聞くを送る', text: やりとり.送り中 ? '送っています…' : '送る' });
+  送.disabled = 送れない || やりとり.送り中;
+  送.addEventListener('click', function () { 聞くを送る(false); });
+
+  var 並び = 作る('div', { class: 'thumbs' });
+  やりとり.画像.forEach(function (g) {
+    var 外す = 作る('button', { type: 'button', class: 'x-small', text: '×', 'aria-label': 'この画像を外す' });
+    外す.disabled = 送れない;
+    外す.addEventListener('click', function () { 画像を外す(g); });
+    並び.appendChild(作る('div', { class: 'thumb' }, [
+      g.url ? 作る('img', { src: g.url, alt: '付ける画像' }) : 作る('span', { class: 'muted small', text: '読み込んでいます…' }), 外す
+    ]));
+  });
+
+  var 一言 = 作る('p', { class: 'small', role: 'status', id: '聞くの一言', text: やりとり.一言 });
+  if (やりとり.送っている && !やりとり.送り中) {
+    var もう一度 = 作る('button', { type: 'button', class: 'btn', text: 'もう一度送る' });
+    もう一度.addEventListener('click', function () { 聞くを送る(true); });
+    一言.appendChild(作る('span', { text: ' ' }));
+    一言.appendChild(もう一度);
+  }
+  return 作る('div', { class: 'compose' }, [
+    作る('p', { class: 'from', text: 聞いたページ() + 'から送ります' }),
+    作る('label', { for: '聞く文', class: 'muted small', text: '分からない所を書く' }), 文,
+    並び,
+    作る('div', { class: 'acts' }, [付ける, 送]), 選ぶ, 一言
+  ]);
+}
+
+/** 選んだ・貼り付けた画像を縮めて付ける（3枚まで） */
+function 画像を足す(ファイルたち) {
+  var 足す = Array.prototype.slice.call(ファイルたち || []).filter(function (f) { return /^image\//.test(f.type || ''); });
+  var 空き = 画像の数の上限 - やりとり.画像.length;
+  やりとり.一言 = 足す.length > 空き ? '画像は3枚までです。' : '';
+  var 番 = やりとり.番;
+  足す.slice(0, Math.max(空き, 0)).forEach(function (f) {
+    var g = { 読んでいる: true };
+    やりとり.画像.push(g);
+    画像を縮める(f).then(function (縮めた) {
+      if (番 !== やりとり.番 || やりとり.画像.indexOf(g) < 0) { URLを返す(縮めた.url); return; }
+      g.読んでいる = false; g.種類 = 縮めた.種類; g.中身 = 縮めた.中身; g.url = 縮めた.url;
+      if (聞くを開いているか()) やりとりを描く();
+    }, function () {
+      if (番 !== やりとり.番) return;
+      画像を外す(g);
+      やりとり.一言 = '画像を読めませんでした。写真かスクショの画像を選んでください。';
+      if (聞くを開いているか()) やりとりを描く();
+    });
+  });
+  if (聞くを開いているか()) やりとりを描く();
+}
+
+function 画像を外す(g) {
+  やりとり.画像 = やりとり.画像.filter(function (x) { return x !== g; });
+  URLを返す(g.url);
+  if (聞くを開いているか()) やりとりを描く();
+}
+
+function 画像を全部外す() {
+  やりとり.画像.forEach(function (g) { URLを返す(g.url); });
+  やりとり.画像 = [];
+}
+
+/** 長い辺1600pxの JPEG にする。重すぎる時は画質を下げ、それでも上限を超えたら断る */
+function 画像を縮める(ファイル) {
+  return new Promise(function (済む, だめ) {
+    var url = URL.createObjectURL(ファイル), 絵 = new Image();
+    絵.onload = function () {
+      var 倍 = Math.min(1, 画像の長い辺 / Math.max(絵.naturalWidth, 絵.naturalHeight, 1));
+      var 布 = document.createElement('canvas');
+      布.width = Math.max(1, Math.round(絵.naturalWidth * 倍));
+      布.height = Math.max(1, Math.round(絵.naturalHeight * 倍));
+      var 筆 = 布.getContext('2d');
+      筆.fillStyle = '#ffffff';   // 透明な所（PNG）を白にする
+      筆.fillRect(0, 0, 布.width, 布.height);
+      筆.drawImage(絵, 0, 0, 布.width, 布.height);
+      var 中身 = '';
+      [0.8, 0.6, 0.4].some(function (質) {
+        中身 = (布.toDataURL('image/jpeg', 質).split(',')[1]) || '';
+        return 中身 && 中身.length <= 画像の上限;
+      });
+      if (!中身 || 中身.length > 画像の上限) { URLを返す(url); だめ(); return; }
+      済む({ 種類: 'image/jpeg', 中身: 中身, url: url });
+    };
+    絵.onerror = function () { URLを返す(url); だめ(); };
+    絵.src = url;
+  });
+}
+
+/**
+ * 送る。もう一度 = true は、送れたか分からなかった同じ中身を同じ操作IDで送り直す（裏で1件にまとまる）。
+ * 断られた時（長い・画像・入力など）は下書きを残し、直して送ると新しい操作IDになる
+ */
+function 聞くを送る(もう一度) {
+  var 鍵 = やりとり.鍵 && やりとり.鍵();
+  if (!鍵 || やりとり.送り中) return;
+  var 依頼 = もう一度 ? やりとり.送っている : null;
+  if (!依頼) {
+    if (やりとり.送っている) return;
+    var 文 = やりとり.下書き.trim();
+    if (やりとり.画像.some(function (g) { return g.読んでいる; })) { やりとり.一言 = '画像を読み込んでいます。少し待ってから送ってください。'; やりとりを描く(); return; }
+    if (!文 && !やりとり.画像.length) { やりとり.一言 = '書くか、画像を付けてから送ってください。'; やりとりを描く(); return; }
+    依頼 = {
+      操作: '聞く', トークン: 鍵, 操作ID: 新しい操作ID(), 本文: 文, ページ: 聞いたページ(),
+      画像: やりとり.画像.map(function (g) { return { 種類: g.種類, 中身: g.中身 }; })
+    };
+    やりとり.送っている = 依頼;
+  }
+  if (依頼.トークン !== 鍵) { やりとり.送っている = null; return; }   // 前の登録で書いた中身は送らない
+  やりとり.送り中 = true;
+  やりとり.一言 = '送っています…';
+  やりとりを描く();
+  var 番 = やりとり.番;
+  送る(依頼, function (r) { return 発言の形か(r.発言); }, 聞くの待ち時間).then(function (結果) {
+    if (番 !== やりとり.番) return;   // 待っている間に登録が変わった
+    やりとり.送り中 = false;
+    if (結果.届いた && 結果.応答.ok) {
+      やりとり.送っている = null;
+      やりとり.下書き = '';
+      画像を全部外す();
+      やりとり.一言 = '送りました。返事が届くと、右下の吹き出しに数字が付きます。';
+      if (やりとり.発言 && !やりとり.発言.some(function (m) { return m.発言ID === 結果.応答.発言.発言ID; })) やりとり.発言.push(結果.応答.発言);
+    } else if (結果.届いた && ['混雑', '内部'].indexOf(結果.応答.コード) < 0) {
+      やりとり.送っている = null;
+      やりとり.一言 = 結果.応答.理由;
+    } else {
+      やりとり.一言 = '送れたか分かりません。電波のよい所で「もう一度送る」を押してください。';
+    }
+    if (聞くを開いているか()) やりとりを描く();
+  });
+}
+
+/** スクショの撮り方。スマホは iPhone と Android、パソコンは Windows と Mac */
+function スクショの撮り方() {
+  var 撮り方 = スマホか() ? [
+    ['iPhone', ['サイドボタンと音量を上げるボタンを同時に押す（ホームボタンのある機種は、サイドボタンとホームボタン）', '「画像を付ける」を押して、撮った画像を選ぶ']],
+    ['Android', ['電源ボタンと音量を下げるボタンを同時に押す', '「画像を付ける」を押して、撮った画像を選ぶ']]
+  ] : [
+    ['Windows', ['Windows キーと Shift と S を同時に押す', '写したい所をマウスで囲む', '上の入力欄を押して、Ctrl と V を同時に押す']],
+    ['Mac', ['Command と Control と Shift と 4 を同時に押す', '写したい所をマウスで囲む', '上の入力欄を押して、Command と V を同時に押す']]
+  ];
+  return 作る('div', { class: 'shots' }, 撮り方.map(function (x, i) {
+    var 箱 = 作る('details', {}, [
+      作る('summary', { text: 'スクショの撮り方（' + x[0] + '）' }),
+      作る('ol', {}, x[1].map(function (t) { return 作る('li', { text: t }); }))
+    ]);
+    if (i === 0) 箱.setAttribute('open', '');
+    return 箱;
+  }));
 }
 
 // ── 時刻の表示（サーバーは「2026-10-11 09:05:12」の形で返す）──────────

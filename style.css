@@ -374,3 +374,70 @@ details.common .in { padding: 0 12px 12px; display: grid; gap: 10px; }
 body.help-sheet .pointing { scroll-margin-top: 18vh; }
 @keyframes help-blink { 50% { outline-color: transparent; } }
 @media (prefers-reduced-motion: reduce) { .pointing { animation: none; } }
+
+/* 右下の吹き出し（矢作に聞く・2026-11-24）。押すと「？」と同じ場所に開く。職員はスマホの下のタブの上、
+   パソコンで説明かやりとりを右に開いている時は、その左に寄る。スマホで下半分に開いている時は出さない */
+.chat-fab {
+  position: fixed; z-index: 11; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  width: 56px; height: 56px; border-radius: 999px; border: 0; background: var(--accent); color: var(--accent-ink);
+  box-shadow: 0 4px 14px rgba(20, 30, 24, .28); display: grid; place-items: center; cursor: pointer;
+}
+.chat-fab[hidden], .chat-fab .fab-n[hidden] { display: none; }
+.chat-fab svg { width: 30px; height: 30px; }
+.chat-fab .fab-bubble { fill: currentColor; }
+.chat-fab .fab-dot { fill: var(--accent); }
+.chat-fab .fab-n {
+  position: absolute; top: -4px; right: -4px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+  background: var(--warn); color: var(--surface); font-size: .76rem; font-weight: 700; display: grid; place-items: center;
+}
+.chat-fab[aria-expanded="true"] { box-shadow: 0 0 0 3px var(--accent-soft), 0 4px 14px rgba(20, 30, 24, .28); }
+.chat-fab:focus-visible { outline: 3px solid var(--warn); outline-offset: 3px; }
+body.has-tabs .chat-fab { bottom: calc(var(--tabs-h) + 14px); }
+body.help-side .chat-fab { right: calc(var(--help-w) + 16px); }
+body.help-sheet .chat-fab, body.help-mini .chat-fab { display: none; }
+
+/* やりとり（説明の面の中身を「聞く」にした時） */
+.thread { display: grid; gap: 8px; }
+.msg { max-width: 88%; display: grid; gap: 4px; padding: 8px 12px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--line); justify-self: start; overflow-wrap: anywhere; min-width: 0; }
+.msg.me { background: var(--accent-soft); border-color: transparent; justify-self: end; }
+.msg .who { font-size: .76rem; color: var(--muted); font-weight: 700; }
+.msg .body { white-space: pre-wrap; font-size: .94rem; line-height: 1.6; }
+.msg-img { display: block; max-width: 100%; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); }
+.img-btn { justify-self: start; padding: 2px 10px; min-height: 34px; font-size: .85rem; }
+.compose { display: grid; gap: 8px; border: 1px solid var(--accent); border-radius: 12px; padding: 10px; background: var(--surface); }
+.compose textarea { width: 100%; min-height: 72px; resize: vertical; }
+.compose .from { font-size: .82rem; color: var(--muted); background: var(--surface2); border: 1px dashed var(--line); border-radius: 8px; padding: 6px 10px; }
+.compose .acts { display: flex; gap: 8px; justify-content: space-between; flex-wrap: wrap; }
+.thumbs { display: flex; gap: 10px; flex-wrap: wrap; }
+.thumbs:empty { display: none; }
+.thumb { position: relative; width: 72px; height: 72px; border-radius: 8px; border: 1px solid var(--line); display: grid; place-items: center; background: var(--surface2); }
+.thumb img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; display: block; }
+.thumb .x-small { position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: .8rem; line-height: 1; padding: 0; }
+.file-hidden { display: none; }
+.shots { display: grid; gap: 8px; }
+.shots details { border: 1px solid var(--line); border-radius: 10px; background: var(--surface2); }
+.shots summary { padding: 9px 12px; font-weight: 700; font-size: .9rem; cursor: pointer; }
+.shots ol { margin: 0; padding: 0 12px 12px 2.2em; font-size: .92rem; display: grid; gap: 2px; }
+.to-ask { justify-self: start; }
+.warn-text { color: var(--warn); }
+
+/* 返事の画面（担当だけ・2026-11-24）。広い画面は一覧とやりとりを左右に、狭い画面は開いている間は一覧を隠す */
+.reply-grid { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 12px; align-items: start; }
+.reply-grid[hidden] { display: none; }
+.threads { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.thread-item {
+  width: 100%; text-align: left; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); padding: 8px 10px; cursor: pointer;
+}
+.thread-item .name { font-weight: 700; min-width: 0; }
+.thread-item .last { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.thread-item.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+#相手の名前 { font-size: 1.05rem; }
+@media (max-width: 760px) {
+  .reply-grid { grid-template-columns: minmax(0, 1fr); }
+  #一覧の箱.picked { display: none; }
+}
+/* 吹き出しが出ている時は、ページの下に余白を足す（いちばん下の文字に吹き出しが重ならない） */
+body:not(.help-sheet):not(.help-mini):has(.chat-fab:not([hidden])) .page { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+body:not(.help-sheet):not(.help-mini):has(.chat-fab:not([hidden])) .page.with-tabs { padding-bottom: calc(var(--tabs-h) + 88px); }
+@media (min-width: 761px) { #一覧へ戻る { display: none; } }

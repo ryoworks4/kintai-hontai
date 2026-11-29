@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#2e6a4c">
@@ -148,5 +148,9 @@
   <p class="help-note" id="使い方の知らせ" role="status" hidden></p>
   <div class="help-body" id="使い方の中身"></div>
 </aside>
+<button type="button" class="chat-fab" id="聞くを開く" aria-controls="使い方" aria-expanded="false" aria-label="矢作に聞く" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fab-bubble" d="M7.5 3H16.5A3.5 3.5 0 0 1 20 6.5V12A3.5 3.5 0 0 1 16.5 15.5H12L7.5 19.5V15.5A3.5 3.5 0 0 1 4 12V6.5A3.5 3.5 0 0 1 7.5 3Z"/><circle class="fab-dot" cx="8.5" cy="9.25" r="1.25"/><circle class="fab-dot" cx="12" cy="9.25" r="1.25"/><circle class="fab-dot" cx="15.5" cy="9.25" r="1.25"/></svg>
+  <span class="fab-n" id="聞くの数" hidden>0</span>
+</button>
 </body>
 </html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#2e6a4c">
+<title>返事の画面</title>
+<link rel="stylesheet" href="style.css">
+<script src="common.js" defer></script>
+<script src="reply.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="who">
+    <span class="date">返事の画面</span>
+    <span id="返事の状態"></span>
+  </div>
+  <button type="button" class="help-btn" id="読み直す" hidden>読み直す</button>
+</header>
+
+<main class="page wide">
+  <div class="banner" id="知らせ" role="alert" hidden></div>
+  <p class="loading" id="読み込み中">読み込んでいます…</p>
+  <div id="登録" hidden></div>
+
+  <div class="reply-grid" id="本体" hidden>
+    <section class="card" id="一覧の箱">
+      <h2>やりとり</h2>
+      <p class="muted small">返事待ちの人が上に並びます。名前を押すと、やりとりが開きます。</p>
+      <ul class="threads" id="一覧"></ul>
+    </section>
+
+    <section class="card" id="やりとりの箱" hidden>
+      <div class="row">
+        <button type="button" class="btn ghost small" id="一覧へ戻る">一覧へ戻る</button>
+        <h2 id="相手の名前"></h2>
+      </div>
+      <div class="thread" id="返事の列"></div>
+      <div class="compose">
+        <label for="返事の文" class="muted small">返事を書く</label>
+        <textarea id="返事の文" class="input" rows="4" maxlength="1000"></textarea>
+        <div class="acts">
+          <span></span>
+          <button type="button" class="btn" id="返事を送る">送る</button>
+        </div>
+        <p class="small" id="返事の一言" role="status"></p>
+      </div>
+    </section>
+  </div>
+</main>
+</body>
+</html>
