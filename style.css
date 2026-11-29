@@ -451,3 +451,16 @@ body.help-sheet .chat-fab, body.help-mini .chat-fab { display: none; }
 body:not(.help-sheet):not(.help-mini):has(.chat-fab:not([hidden])) .page { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 body:not(.help-sheet):not(.help-mini):has(.chat-fab:not([hidden])) .page.with-tabs { padding-bottom: calc(var(--tabs-h) + 88px); }
 @media (min-width: 761px) { #一覧へ戻る { display: none; } }
+
+/* 説明書（setsumei.html・2026-11-29）。写真はスマホの幅の画面（2倍で撮った PNG） */
+.manual p { margin: 0; line-height: 1.7; }
+.manual a.btn { display: inline-block; text-decoration: none; }
+.manual .steps { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; line-height: 1.6; }
+.manual figure { margin: 0; }
+.manual figure img { display: block; width: 100%; max-width: 300px; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+.manual figcaption { margin-top: 4px; font-size: .82rem; color: var(--muted); }
+.manual .note { font-size: .9rem; color: var(--muted); }
+.manual .faq { margin: 0; display: grid; gap: 4px; }
+.manual .faq dt { font-weight: 700; margin-top: 8px; }
+.manual .faq dt:first-child { margin-top: 0; }
+.manual .faq dd { margin: 0; line-height: 1.6; }
