@@ -869,6 +869,11 @@
   function 勤務表を描く() {
     var 中身 = 勤務表の中身;
     var 表 = 要素('勤務表'), 操作 = 要素('勤務表の操作'), 状態 = 要素('勤務表の状態'), 説明 = 要素('勤務表の説明');
+    // 作り直しても、横の位置と、焦点のあったマスを残す（2026-11-30 勤務表を打つ人「打ったらすぐに初めに戻る」）。
+    // 作り直すと押したマスが消えて焦点が外れ、次の Tab が表の初め（代表の1日）から始まって、表が1日の側に戻っていた
+    var 横の枠 = 表.parentElement, 横 = 横の枠 ? 横の枠.scrollLeft : 0;
+    var 前の焦点 = document.activeElement;
+    var 焦点のマス = 前の焦点 && 前の焦点.id && typeof 表.contains === 'function' && 表.contains(前の焦点) ? 前の焦点.id : '';
     表.textContent = ''; 操作.textContent = '';
     要素('勤務表の凡例').textContent = '';
     要素('勤務表の不備').hidden = true;
@@ -954,6 +959,10 @@
         ]));
       });
     }
+    // 横の位置と焦点は、表の下の凡例・不備まで入れ直してから戻す（途中で戻すと、ページが一瞬短くなり縦の位置がずれた）
+    if (横の枠 && 横) 横の枠.scrollLeft = 横;
+    var 戻す焦点 = 焦点のマス && 要素(焦点のマス);
+    if (戻す焦点 && typeof 戻す焦点.focus === 'function') 戻す焦点.focus({ preventScroll: true });
   }
 
   function 日数の表示(n) { return String(n).replace(/\.0$/, ''); }
