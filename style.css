@@ -473,6 +473,25 @@ body:not(.help-sheet):not(.help-mini):has(.chat-fab:not([hidden])) .page.with-ta
 .m-sub { margin: 6px 0 0; font-size: .95rem; }
 .m-list { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; line-height: 1.6; }
 .m-note { font-size: .92rem; }
+/* ホーム画面に置く（2026-12-01 矢作さん「アイコンとかも含めて」）：画面の絵（赤い丸＝はじめに押す所）の横に見出し、手順は下に横幅いっぱい
+  （絵の横に手順を置くと、スマホでは文の幅が狭くて折り返しが多かった）。文の中のボタンの形は m-ico（線は文字の色。点だけ m-fill で塗る） */
+.m-ways { display: grid; }
+.m-way { display: grid; grid-template-columns: 72px minmax(0, 1fr); column-gap: 14px; row-gap: 10px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
+.m-way:first-child { border-top: 0; padding-top: 4px; }
+.m-way > :not(.m-phone):not(.m-h4) { grid-column: 1 / -1; }
+.m-h4 { margin: 0; font-size: 1rem; }
+.m-phone { display: block; width: 72px; height: auto; }
+.m-ph { fill: var(--surface2); stroke: var(--muted); stroke-width: 1.5; }
+.m-ph-line { fill: var(--line); }
+.m-ph-bar { fill: var(--surface); stroke: var(--muted); stroke-width: 1; }
+.m-ph-ico { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.m-ph-dot { fill: var(--ink); }
+.m-ph-mark { fill: none; stroke: var(--ng); stroke-width: 3.5; }
+.m-ico { display: inline-flex; align-items: center; justify-content: center; width: 1.7em; height: 1.7em; margin: 0 3px; vertical-align: -.5em;
+  border: 1px solid var(--muted); border-radius: 7px; background: var(--surface); color: var(--ink); }
+.m-ico svg { width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.m-ico .m-fill { fill: currentColor; stroke: none; }
+.m-ok { padding: 8px 12px; border-radius: 8px; background: var(--accent-soft); font-weight: 700; }
 /* こんな時：1つずつ区切る。題は太字、答えはその下 */
 .m-faq { margin: 0; display: grid; }
 .m-faq > div { padding: 12px 0; border-top: 1px solid var(--line); }
