@@ -492,11 +492,11 @@ body:not(.help-sheet):not(.help-mini):has(.chat-fab:not([hidden])) .page.with-ta
 .m-ico svg { width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .m-ico .m-fill { fill: currentColor; stroke: none; }
 .m-ok { padding: 8px 12px; border-radius: 8px; background: var(--accent-soft); font-weight: 700; }
-/* 写真つきの手順（2026-12-01 矢作さん「スクショして写真でしっかり」）。写真は矢作さんの iPhone の画面を切り抜き、押す所に赤い枠を描いたもの。
+/* 写真つきの手順（2026-12-01 矢作さん「スクショして写真でしっかり」）。写真は矢作さんの iPhone の画面全体を縮め（上の時刻・電池の帯は切る）、押す所に赤い枠を描いたもの。
    相手の名前・写真やほかのアプリは写さない。絵の無い置き方（m-way）は見出しも横幅いっぱい */
 .m-way > .m-h4:first-child { grid-column: 1 / -1; }
 .m-h4-gap { margin-top: 4px; }
-.m-shot { display: block; width: 100%; max-width: 300px; height: auto; margin-top: 6px; border-radius: 10px; }
+.m-shot { display: block; width: 100%; max-width: 240px; height: auto; margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; }
 .m-appicon { display: inline-block; width: 32px; height: 32px; margin: 0 4px; vertical-align: middle; border-radius: 8px; }
 /* こんな時：1つずつ区切る。題は太字、答えはその下 */
 .m-faq { margin: 0; display: grid; }
