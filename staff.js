@@ -86,7 +86,150 @@
     if (!送っている && Date.now() - 最後に読んだ > 読み直しの間隔) 読み込む(false);
   });
 
-  if (鍵) 読み込む(true); else 登録の画面を出す('', 登録できた);
+  /**
+   * 登録の画面の上に、ホーム画面に置く手順を出す（2026-12-01 矢作さん「画面開いたら、説明見えなくなるの意味わからんくない？」）。
+   * 説明書のページから開くと説明が後ろに隠れるので、置き方は置く操作をするこの画面に、開いた端末に合う分だけ出す。
+   * アイコンから開いた時（iPhone のホーム画面の Web アプリ）とパソコンでは出さない。
+   * iPhone のブラウザと LINE の中で登録すると、アイコンから開いた時に登録し直しになるので、登録の欄は
+   * 「この画面のまま登録する」を押すまで隠す。断られて戻ってきた時（前置きがある時）は隠さない。
+   * Android はアイコンから開いてもブラウザと同じ登録なので、置き方と登録の欄を両方出す。
+   * 写真は説明書と同じ web/setsumei/ のもの。?v= は写真の中身の先頭8文字（入れ替えたら変える。検査で確かめる）
+   */
+  function 職員の登録の画面(前置き) {
+    登録の画面を出す(前置き, 登録できた);
+    var 種類 = 置き方の種類();
+    if (!種類) return;
+    var 入れ物 = 要素('登録'), 用紙 = 入れ物.firstChild;
+    var 欄 = 置き方の欄(種類);
+    入れ物.insertBefore(欄, 用紙);
+    if (種類 === 'Android' || 前置き) return;
+    用紙.hidden = true;
+    var 登録へ = 作る('button', { type: 'button', class: 'btn ghost', id: 'この画面のまま登録する', text: 'この画面のまま登録する' });
+    登録へ.addEventListener('click', function () {
+      用紙.hidden = false;
+      登録へ.hidden = true;
+      var コードの欄 = 要素('登録コードの欄');
+      if (コードの欄 && コードの欄.focus) コードの欄.focus();
+    });
+    欄.appendChild(作る('p', { class: 'muted small', text: 'ホーム画面に置けない時は、この画面のまま登録できます。' }));
+    欄.appendChild(登録へ);
+  }
+
+  /** '' 出さない / 'LINE'（iPhone） / 'AndroidのLINE' / 'iPhoneのSafari' / 'iPhoneのChrome' / 'Android' */
+  function 置き方の種類() {
+    var ua = navigator.userAgent || '';
+    var アイコンから = navigator.standalone === true ||
+        !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    if (アイコンから || !スマホか()) return '';
+    if (/ Line\//.test(ua)) return /Android/.test(ua) ? 'AndroidのLINE' : 'LINE';
+    if (/Android/.test(ua)) return 'Android';
+    if (/CriOS/.test(ua)) return 'iPhoneのChrome';
+    return 'iPhoneのSafari';
+  }
+
+  var 置き方の写真 = {
+    LINEの点: ['home_1_line_bar.png?v=2aa6421f', 491, 'LINE の中で開いた出勤・退勤の画面。右下の︙に赤い印'],
+    ブラウザで開く: ['home_2_line_menu.png?v=4c2d6948', 491, '︙を押すと右下に出るメニュー。「ブラウザで開く」に赤い印'],
+    Safariの点: ['home_3_safari_bar.png?v=4df9005a', 491, 'Safari で開いた登録の画面。右下の丸い「…」のボタンに赤い印'],
+    表示を増やす: ['home_4_share_more.png?v=98d5814d', 491, '下から出た共有の一覧。一番下の段の右端の「表示を増やす」に赤い印。送る相手の段は隠しています'],
+    Safariの追加: ['home_5_list.png?v=bf7a4cb0', 491, '増えた一覧。「ホーム画面に追加」に赤い印'],
+    追加: ['home_6_add.png?v=055bf726', 491, '「ホーム画面に追加」の画面。緑の「出」のアイコン、名前は出勤・退勤。右上の「追加」に赤い印'],
+    Chromeの共有: ['home_7_chrome_bar.png?v=772e8549', 492, 'Chrome で開いた登録の画面。一番上のアドレス欄の右端の、四角から上向きの矢印のボタンに赤い印'],
+    Chromeの追加: ['home_8_chrome_list.png?v=7c93e5e6', 492, '下から出た共有の一覧。「ホーム画面に追加」に赤い印'],
+    アイコン: ['home_icon.png?v=42f5ff88', 32, '緑に白い「出」のアイコン']
+  };
+  function 写真(名) {
+    var w = 置き方の写真[名], 小 = 名 === 'アイコン';
+    return 作る('img', { class: 小 ? 'm-appicon' : 'm-shot', src: 'setsumei/' + w[0], width: 小 ? '32' : '240', height: String(w[1]), alt: w[2] });
+  }
+
+  /** 文の中のボタンの形（説明書と同じ線）。まねの部品（検査）では形を描かず、名前だけを付ける */
+  var 形の線 = {
+    縦の点: ['︙', [['circle', { class: 'm-fill', cx: 12, cy: 6, r: 1.6 }], ['circle', { class: 'm-fill', cx: 12, cy: 12, r: 1.6 }], ['circle', { class: 'm-fill', cx: 12, cy: 18, r: 1.6 }]]],
+    横の点: ['…', [['circle', { class: 'm-fill', cx: 6, cy: 12, r: 1.6 }], ['circle', { class: 'm-fill', cx: 12, cy: 12, r: 1.6 }], ['circle', { class: 'm-fill', cx: 18, cy: 12, r: 1.6 }]]],
+    丸の点: ['…', [['circle', { cx: 12, cy: 12, r: 9.5 }], ['circle', { class: 'm-fill', cx: 8, cy: 12, r: 1.3 }], ['circle', { class: 'm-fill', cx: 12, cy: 12, r: 1.3 }], ['circle', { class: 'm-fill', cx: 16, cy: 12, r: 1.3 }]]],
+    共有: ['共有', [['path', { d: 'M8 10H6.5v10h11V10H16' }], ['path', { d: 'M12 15V3.5' }], ['path', { d: 'M8.5 7 12 3.5 15.5 7' }]]],
+    足す: ['＋', [['rect', { x: 4, y: 4, width: 16, height: 16, rx: 4 }], ['path', { d: 'M12 8.5v7M8.5 12h7' }]]]
+  };
+  function 形(名) {
+    var 入れ物 = 作る('span', { class: 'm-ico', role: 'img', 'aria-label': 形の線[名][0] });
+    if (!document.createElementNS) return 入れ物;
+    var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', '20'); svg.setAttribute('height', '20'); svg.setAttribute('aria-hidden', 'true');
+    形の線[名][1].forEach(function (線) {
+      var el = document.createElementNS(ns, 線[0]);
+      Object.keys(線[1]).forEach(function (k) { el.setAttribute(k, String(線[1][k])); });
+      svg.appendChild(el);
+    });
+    入れ物.appendChild(svg);
+    return 入れ物;
+  }
+
+  /** 手順は [文や形, …, 写真の名前（無ければ省く）]。文の中の { 形: 名 } はボタンの形になる */
+  var 置き方の手順 = {
+    LINE: {
+      前: 'LINE の中では、ホーム画面に置けません。いつも使うアプリで開き直します。',
+      手順: [['右下の', { 形: '縦の点' }, 'を押します', 'LINEの点'], ['「ブラウザで開く」を押します', 'ブラウザで開く']],
+      後: '開き直すと、続きの手順がこの画面に出ます。'
+    },
+    // Android の LINE の中の画面は、まだ実機で見ていない（︙の位置とメニューの名前は未確認なので、位置を書かず2つの名前を出す）
+    'AndroidのLINE': {
+      前: 'LINE の中では、ホーム画面に置けません。いつも使うアプリで開き直します。',
+      手順: [[{ 形: '縦の点' }, 'を押します'], ['「ブラウザで開く」か「他のアプリで開く」を押します']],
+      後: '開き直すと、続きの手順がこの画面に出ます。'
+    },
+    'iPhoneのSafari': {
+      手順: [
+        ['右下の', { 形: '丸の点' }, 'を押します', 'Safariの点'],
+        [{ 形: '共有' }, '「共有」が出たら、それを押します'],
+        ['下に出た一覧の右端の「表示を増やす」を押します', '表示を増やす'],
+        [{ 形: '足す' }, '「ホーム画面に追加」を押します', 'Safariの追加'],
+        ['名前が「出勤・退勤」になっているのを見て、右上の「追加」を押します', '追加']
+      ],
+      注: ['画面の下に', { 形: '共有' }, 'が見えている iPhone は、それを押して3に進みます。'],
+      できた: true
+    },
+    'iPhoneのChrome': {
+      手順: [
+        ['画面の上のアドレス欄の右端の', { 形: '共有' }, 'を押します', 'Chromeの共有'],
+        [{ 形: '足す' }, '「ホーム画面に追加」を押します。見つからない時は、一覧を上に動かすと出てきます', 'Chromeの追加'],
+        ['名前が「出勤・退勤」になっているのを見て、右上の「追加」を押します']
+      ],
+      注: ['右下の', { 形: '横の点' }, 'のメニューには、「ホーム画面に追加」はありません。Chrome では、上のアドレス欄の右端のボタンを使います。'],
+      できた: true
+    },
+    Android: {
+      手順: [
+        ['右上の', { 形: '縦の点' }, 'を押します'],
+        ['「ホーム画面に追加」を押します。「アプリをインストール」と出ている時は、そちらを押します'],
+        ['名前が「出勤・退勤」になっているのを見て、「追加」を押します。もう一度聞かれたら、もう一度「追加」を押します']
+      ],
+      後: '置いたら、下の欄で登録します。'
+    }
+  };
+  function 文の部品(部品たち) {
+    return 部品たち.map(function (x) { return typeof x === 'string' ? x : 形(x.形); });
+  }
+  function 置き方の欄(種類) {
+    var 決まり = 置き方の手順[種類];
+    var 中身 = [作る('h2', { text: 'はじめに、ホーム画面に置きます' })];
+    中身.push(作る('p', { text: 決まり.前 || '毎日すぐ開けるように、スマホのホーム画面にアイコンを置きます。置くのは1回だけです。' }));
+    中身.push(作る('ol', { class: 'm-steps' }, 決まり.手順.map(function (段) {
+      var 最後 = 段[段.length - 1], 写真あり = typeof 最後 === 'string' && 置き方の写真[最後];
+      var 部品たち = 文の部品(写真あり ? 段.slice(0, -1) : 段);
+      if (写真あり) 部品たち.push(写真(最後));
+      return 作る('li', {}, 部品たち);
+    })));
+    if (決まり.注) 中身.push(作る('p', { class: 'm-note' }, 文の部品(決まり.注)));
+    if (決まり.できた) {
+      中身.push(作る('p', { class: 'm-ok' }, ['うまくいった目印：ホーム画面に「出勤・退勤」という名前のアイコンができます。', 写真('アイコン')]));
+      中身.push(作る('p', { text: 'できたら、そのアイコンから開いて登録します。' }));
+    }
+    if (決まり.後) 中身.push(作る('p', { text: 決まり.後 }));
+    return 作る('div', { class: 'card', id: 'ホーム画面に置く' }, 中身);
+  }
+
+  if (鍵) 読み込む(true); else 職員の登録の画面('');
 
   function 登録できた(応答) {
     鍵 = 応答.トークン;
@@ -583,7 +726,7 @@
       しまう('トークン', null);
       登録が変わった();
       要素('下タブ').hidden = true;
-      登録の画面を出す(応答.理由, 登録できた);
+      職員の登録の画面(応答.理由);
       return;
     }
     if (打刻への断り && 記録していないと言い切れる断り.indexOf(応答.コード) >= 0 && 待ち) {
