@@ -474,10 +474,14 @@ body:not(.help-sheet):not(.help-mini):has(.chat-fab:not([hidden])) .page.with-ta
 .m-list { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; line-height: 1.6; }
 .m-note { font-size: .92rem; }
 /* ホーム画面に置く手順（2026-12-01）。説明書から開くと説明が隠れるので（矢作さん「画面開いたら、説明見えなくなる」）、
-   アプリの登録の画面の上に staff.js が出す（id="ホーム画面に置く"）。m-steps・m-note・m-ok と下の m- の部品は、説明書とこの欄で使う。
-   文の中のボタンの形は m-ico（線は文字の色。点だけ m-fill で塗る） */
-#ホーム画面に置く p { margin: 0; line-height: 1.7; }
-#ホーム画面に置く .btn { justify-self: start; }
+   アプリの登録の画面の上に staff.js が出す（id="ホーム画面に置く"）。今日の画面の一番上にも、1行にたたんで出す（id="ホーム画面に置く手順"・
+   矢作さん「ここにも置いといて」）。m-steps・m-note・m-ok と下の m- の部品は、説明書とこの欄で使う。
+   文の中のボタンの形は m-ico（線は文字の色。点だけ m-fill で塗る）。details は grid にせず、間は余白で空ける（古い Safari で中身が並ばないため） */
+.m-place p { margin: 0; line-height: 1.7; }
+.m-place .btn { justify-self: start; }
+details.m-place { display: block; }
+details.m-place > * + * { margin-top: 10px; }
+.m-place-head { font-weight: 700; cursor: pointer; padding: 4px 0; }
 .m-ico { display: inline-flex; align-items: center; justify-content: center; width: 1.7em; height: 1.7em; margin: 0 3px; vertical-align: -.5em;
   border: 1px solid var(--muted); border-radius: 7px; background: var(--surface); color: var(--ink); }
 .m-ico svg { width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
