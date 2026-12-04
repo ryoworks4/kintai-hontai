@@ -84,13 +84,16 @@
         <button type="button" class="btn ghost small" id="勤務表を印刷">印刷</button>
       </div>
       <p class="muted small" id="勤務表の説明"></p>
-      <div class="palette" id="入れるもの" hidden></div>
+      <p class="muted small" id="勤務表の凡例"></p>
+      <ul class="list small" id="勤務表の不備" hidden></ul>
+      <!-- 枠の固定（2026-12-04）: カードを画面の高さに合わせ、入れるものと編集の欄を表の枠のすぐ上に置く。表の枠が残りの高さを使う -->
+      <div class="kinmu-top" id="勤務表の上">
+        <div class="palette" id="入れるもの" hidden></div>
+        <div class="editor" id="マスの編集" hidden></div>
+      </div>
       <div class="scroll">
         <table class="shift-table" id="勤務表" aria-label="勤務表"></table>
       </div>
-      <div class="editor" id="マスの編集" hidden></div>
-      <ul class="list small" id="勤務表の不備" hidden></ul>
-      <p class="muted small" id="勤務表の凡例"></p>
     </div>
 
     <div class="card" id="面-申請" role="tabpanel" aria-labelledby="タブ-申請" hidden>

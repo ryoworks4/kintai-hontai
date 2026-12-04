@@ -41,7 +41,7 @@
   var 勤務表を読んでいる = false;
   var 選んだマス = null;        // { 職員ID, 日付, 欄 } 編集の欄を出しているマス
   var 勤務表を送っている = '';  // '' / 'マス' / '作る' / '配る'
-  var 配るか聞いている = false;
+  var 配るか聞いている = false;   // true＝全員に配るか聞いている／職員ID＝その人にだけ配るか聞いている（2026-12-04）
   var 当番の時刻 = '18:00';     // 途中交代の時刻（最後に選んだもの）
   // 続けて入れる形（2026-11-21）。表の上で先に選んでおくと、合う行のマスを押すだけで入る。選ばない時は今までどおり
   var 入れるもの = null;        // { 欄: '区分' / '当番', 値, 表示 }
@@ -847,7 +847,7 @@
         Array.isArray(r.型) && r.型.every(function (t) { return 文字(t, ['型', '始業', '終業', '状態']) && 数(t, ['休憩分', '日数']); }) &&
         !!r.祝日 && typeof r.祝日 === 'object' && 日付の列か(r.朝からの日) &&
         Array.isArray(r.職員) && r.職員.every(function (p) {
-          return 文字(p, ['職員ID', '名前', '役割']) && Array.isArray(p.日) && p.日.length >= 28 &&
+          return 文字(p, ['職員ID', '名前', '役割', '配った日時']) && Array.isArray(p.日) && p.日.length >= 28 &&
               日付の列か(p.元の候補) && 日付の列か(p.ほかの月で使った元) &&
               p.日.every(function (d) { return 文字(d, ['日付', '区分', '当番', '代休の元']) && typeof d.変わった === 'boolean' && d.日付.slice(0, 7) === 見る月; }) &&
               数(p.集計, ['日数', '土日祝', '休', '有給', '当番', '代休の残り']);
@@ -903,7 +903,8 @@
     var 表 = 要素('勤務表'), 操作 = 要素('勤務表の操作'), 状態 = 要素('勤務表の状態'), 説明 = 要素('勤務表の説明');
     // 作り直しても、横の位置と、焦点のあったマスを残す（2026-11-30 勤務表を打つ人「打ったらすぐに初めに戻る」）。
     // 作り直すと押したマスが消えて焦点が外れ、次の Tab が表の初め（代表の1日）から始まって、表が1日の側に戻っていた
-    var 横の枠 = 表.parentElement, 横 = 横の枠 ? 横の枠.scrollLeft : 0;
+    // 枠の固定（2026-12-04）で表は枠の中で縦にも動くので、縦の位置も残す（作り直すと枠が一瞬短くなり、上に戻る）
+    var 横の枠 = 表.parentElement, 横 = 横の枠 ? 横の枠.scrollLeft : 0, 縦 = 横の枠 ? 横の枠.scrollTop : 0;
     var 前の焦点 = document.activeElement;
     var 焦点のマス = 前の焦点 && 前の焦点.id && typeof 表.contains === 'function' && 表.contains(前の焦点) ? 前の焦点.id : '';
     表.textContent = ''; 操作.textContent = '';
@@ -924,7 +925,8 @@
       作るb.addEventListener('click', 勤務表を作る);
       操作.appendChild(作るb);
     } else if (中身.状態 === '作った') {
-      状態.textContent = '下書き（職員にはまだ見えません）';
+      var 配った人 = 中身.職員.filter(function (p) { return p.配った日時; }).length;
+      状態.textContent = 配った人 ? '下書き（配った人：' + 配った人 + '人。ほかの職員にはまだ見えません）' : '下書き（職員にはまだ見えません）';
       説明.textContent = 'マスを押して入れます。入れ終わったら「配る」を押すと、職員の画面に出ます。';
       配るボタンを置く(操作, 送っている);
     } else {
@@ -945,8 +947,9 @@
       if (足りない[D]) th.setAttribute('title', 足りない[D]);
       見出し.appendChild(th);
     });
-    [['日数', '(土日祝)'], ['休', ''], ['有給', ''], ['オン', 'コール'], ['代休', 'の残り']].forEach(function (x) {
-      var th = 作る('th', {}, [作る('span', { text: x[0] })]);
+    // 集計の5列は右に固定する（r1〜r5。位置は style.css の枠の固定）
+    [['日数', '(土日祝)'], ['休', ''], ['有給', ''], ['オン', 'コール'], ['代休', 'の残り']].forEach(function (x, i) {
+      var th = 作る('th', { class: 'r' + (i + 1) }, [作る('span', { text: x[0] })]);
       if (x[1]) th.appendChild(作る('span', { class: 'wd', text: x[1] }));
       見出し.appendChild(th);
     });
@@ -955,7 +958,9 @@
     var 本体 = 作る('tbody');
     中身.職員.forEach(function (p) {
       var 勤務行 = 作る('tr', { class: 'band' }, [
-        作る('td', { class: 'name', rowspan: '2', text: p.名前 + (p.役割 === '管理者' ? '（代表）' : '') }),
+        作る('td', { class: 'name', rowspan: '2' }, [作る('span', { text: p.名前 + (p.役割 === '管理者' ? '（代表）' : '') })].concat(
+          // 1人だけに配った人には、全員に配るまで「配った」の印（2026-12-04）
+          中身.状態 === '作った' && p.配った日時 ? [作る('span', { class: 'tag sent', text: '配った ' + 月日(p.配った日時) })] : [])),
         作る('td', { class: 'role', text: '勤務' })
       ]);
       var 当番行 = 作る('tr', {}, [作る('td', { class: 'role', text: 'オンコール' })]);
@@ -965,10 +970,12 @@
       });
       var g = p.集計;
       // 集計は勤務の行に。rowspan にすると勤務の行だけが縦に伸びる
-      [日数の表示(g.日数) + '(' + g.土日祝 + ')', 日数の表示(g.休), 日数の表示(g.有給), String(g.当番), String(g.代休の残り)].forEach(function (s) {
-        勤務行.appendChild(作る('td', { class: 'tally', text: s }));
-        当番行.appendChild(作る('td', { class: 'tally' }));
+      [日数の表示(g.日数) + '(' + g.土日祝 + ')', 日数の表示(g.休), 日数の表示(g.有給), String(g.当番)].forEach(function (s, i) {
+        勤務行.appendChild(作る('td', { class: 'tally r' + (i + 1), text: s }));
+        当番行.appendChild(作る('td', { class: 'tally r' + (i + 1) }));
       });
+      // 代休の残りは数えずに空けておく（2026-12-04 矢作さん：手書きで管理するので、印刷して書き込めるように欄だけ）
+      勤務行.appendChild(作る('td', { class: 'tally write r5', rowspan: '2' }));
       本体.appendChild(勤務行);
       本体.appendChild(当番行);
     });
@@ -976,7 +983,7 @@
 
     要素('勤務表の凡例').textContent = (中身.状態 ? '赤い日付＝人の足りない日（オンコールがいない・2人以上・出勤がいない）。' : '') +
         '枠がオレンジ＝配った後に変えたマス。オンコールは平日 18:00〜9:00、土日祝と休業日は 9:00〜9:00。' +
-        '休＝有給以外の休み（半日の休みは0.5）。代休の残り＝これまでに出た土日祝の日数から、取った代休の日数を引いた数。' +
+        '休＝有給以外の休み（半日の休みは0.5）。代休の残りは手書きの欄（印刷して書き込む）。' +
         (中身.型.some(function (t) { return t.型.indexOf('/') >= 0; }) ? '「/」の左が午前・右が午後（ヤ＝休み・ネ＝年休・ナ＝夏季）。ハ＝早出・オ＝遅出。' : '') + 中身.型.filter(function (t) { return t.状態 === '仮'; }).map(function (t) {
           return t.型 + ' の時間帯（' + 時刻の表示(t.始業) + '〜' + 時刻の表示(t.終業) + '）は仮です。';
         }).join('');
@@ -994,6 +1001,10 @@
     }
     // 横の位置と焦点は、表の下の凡例・不備まで入れ直してから戻す（途中で戻すと、ページが一瞬短くなり縦の位置がずれた）
     if (横の枠 && 横) 横の枠.scrollLeft = 横;
+    if (横の枠 && 縦) 横の枠.scrollTop = 縦;
+    // 編集の欄を開くと表の枠が縮み、押したマスが枠の外に隠れることがある。押したマスを枠の中に寄せる（見えていれば動かない）
+    var 選んだ部品 = 選んだマス && 要素('マス-' + 選んだマス.職員ID + '-' + 選んだマス.日付 + '-' + 選んだマス.欄);
+    if (選んだ部品 && typeof 選んだ部品.scrollIntoView === 'function') 選んだ部品.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     var 戻す焦点 = 焦点のマス && 要素(焦点のマス);
     if (戻す焦点 && typeof 戻す焦点.focus === 'function') 戻す焦点.focus({ preventScroll: true });
   }
@@ -1248,14 +1259,18 @@
     });
   }
 
-  /** 配る → その場で「職員に見えるようになります。配りますか？」を出してから送る */
+  /**
+   * 配る → その場で「職員に見えるようになります。配りますか？」を出してから送る。
+   * 横の「1人だけ配る」は、まだ配っていない人を選んで、その人にだけ配る（2026-12-04 矢作さん）
+   */
   function 配るボタンを置く(枠, 送っている) {
     if (配るか聞いている) {
+      var 人 = typeof 配るか聞いている === 'string' ? 勤務表の人(配るか聞いている) : null;
       var はい = 作る('button', { type: 'button', class: 'btn small', text: '配る' });
       var いいえ = 作る('button', { type: 'button', class: 'btn ghost small', text: 'やめる' });
-      はい.addEventListener('click', 配る);
+      はい.addEventListener('click', 人 ? function () { 配る(人.職員ID); } : function () { 配る(); });
       いいえ.addEventListener('click', function () { 配るか聞いている = false; 勤務表を描く(); });
-      枠.appendChild(作る('span', { class: 'small', text: '職員に見えるようになります。配りますか？' }));
+      枠.appendChild(作る('span', { class: 'small', text: 人 ? 人.名前 + 'にだけ見えるようになります。配りますか？' : '職員に見えるようになります。配りますか？' }));
       枠.appendChild(はい);
       枠.appendChild(いいえ);
       return;
@@ -1264,6 +1279,21 @@
     b.disabled = 送っている;
     b.addEventListener('click', function () { 配るか聞いている = true; 選んだマス = null; 勤務表を描く(); });
     枠.appendChild(b);
+    var まだ = 勤務表の中身.職員.filter(function (p) { return !p.配った日時; });
+    if (!まだ.length) return;
+    var 選ぶ = 作る('select', { id: '一人に配る人', class: 'input', 'aria-label': '1人だけ配る人' });
+    選ぶ.appendChild(作る('option', { value: '', text: '1人だけ配る：人を選ぶ' }));
+    まだ.forEach(function (p) { 選ぶ.appendChild(作る('option', { value: p.職員ID, text: p.名前 })); });
+    var 一人b = 作る('button', { type: 'button', class: 'btn ghost', text: 'この人に配る' });
+    選ぶ.disabled = 送っている;
+    一人b.disabled = true;
+    選ぶ.addEventListener('change', function () { 一人b.disabled = 送っている || !選ぶ.value; });
+    一人b.addEventListener('click', function () {
+      if (!選ぶ.value) return;
+      配るか聞いている = 選ぶ.value; 選んだマス = null; 勤務表を描く();
+    });
+    枠.appendChild(選ぶ);
+    枠.appendChild(一人b);
   }
 
   // ── 段階3：申請 ────────────────────────────────────────────
@@ -1647,13 +1677,16 @@
     });
   }
 
-  function 配る() {
+  /** 全員に配る。相手（職員ID）を渡すと、その人にだけ配る（2026-12-04） */
+  function 配る(相手) {
     if (勤務表を送っている || !勤務表の中身 || 勤務表の中身.状態 !== '作った') return;
     var 見る月 = 勤務表の月;
     配るか聞いている = false;
     勤務表を送っている = '配る';
     勤務表を描く();
-    送り直しつきで送る({ 操作: '配る', トークン: 鍵, 操作ID: 新しい操作ID(), 月: 見る月 },
+    var 依頼 = { 操作: '配る', トークン: 鍵, 操作ID: 新しい操作ID(), 月: 見る月 };
+    if (相手) 依頼.相手 = 相手;
+    送り直しつきで送る(依頼,
         function (r) { return 勤務表の形か(r, 見る月); }).then(function (結果) {
       勤務表を送っている = '';
       if (!結果.届いた) { 知らせる('配れたか分かりませんでした。表を読み直します。'); 勤務表を読む(); return; }

@@ -138,6 +138,8 @@ thead th { background: var(--surface2); font-weight: 700; }
 .tag { display: inline-block; font-size: .78rem; font-weight: 700; padding: 1px 10px; border-radius: 999px; }
 .tag.in { background: var(--accent-soft); color: var(--accent); }
 .tag.out { background: var(--surface2); color: var(--muted); border: 1px solid var(--line); }
+.tag.sent { background: var(--accent-soft); color: var(--accent); }   /* 1人だけに配った人の印（2026-12-04） */
+.shift-table td.name .tag { display: block; width: fit-content; margin-top: 2px; font-size: .66rem; padding: 0 6px; }
 
 /* 段階1：職員の日報 */
 .ask { display: grid; gap: 8px; background: var(--warn-soft); border-radius: 10px; padding: 10px 12px; font-size: .92rem; }
@@ -226,6 +228,32 @@ thead th { background: var(--surface2); font-weight: 700; }
 .shift-table td.role { color: var(--muted); font-size: .76rem; }
 /* 集計。.sum は段階1の合計タイル（グリッド）なので使わない（同じ名前にするとセルが縦に伸びる） */
 .shift-table td.tally { font-family: var(--mono); font-variant-numeric: tabular-nums; background: var(--surface2); }
+.shift-table td.tally.write { background: var(--surface); min-width: 4em; }   /* 代休の残りは手書きの欄（2026-12-04） */
+/*
+ * 枠の固定（2026-12-04 矢作さん：横に動かすと名前が崩れる・右の集計と上の「入れるもの」を常に出す）。Excel のウィンドウ枠の固定と同じ形。
+ * 勤務表は画面の高さの枠の中で縦横に動かし、上（日付）・左（名前と行の名前）・右（集計）を固定する。「入れるもの」は画面の上に貼りつく。
+ * 名前が崩れていたのは、オンコールの行の1つ目（行の名前）が td:first-child の決まりで左に固定され、名前の欄に重なっていたため。
+ * 固定する列の幅は rem で決め、left / right の位置と同じ値にする（違うと列が重なるか隙間が出る）。線は collapse だと固定したマスに付いてこないので separate
+ */
+/* 勤務表のカードは画面の高さに合わせ、上から 月・凡例・入れるもの（と編集の欄）・表の枠 と並べ、表の枠が残りの高さを全部使う（どれも見えたまま） */
+#面-勤務表:not([hidden]) { display: flex; flex-direction: column; height: calc(100vh - env(safe-area-inset-top, 0px) - 16px); min-height: 560px; }
+#勤務表の上 { display: grid; gap: 8px; }
+#勤務表の上:not(:has(> :not([hidden]))) { display: none; }
+#面-勤務表 .scroll { flex: 1 1 auto; min-height: 220px; overflow: auto; }
+.shift-table { border-collapse: separate; border-spacing: 0; }
+.shift-table thead th { position: sticky; top: 0; z-index: 2; background: var(--surface2); }
+.shift-table thead th:first-child, .shift-table td.name { position: sticky; left: 0; width: 6.6rem; min-width: 6.6rem; max-width: 6.6rem; z-index: 1; background: var(--surface); }
+.shift-table thead th:nth-child(2), .shift-table td.role { position: sticky; left: 6.6rem; width: 4.8rem; min-width: 4.8rem; max-width: 4.8rem; z-index: 1; background: var(--surface); text-align: left; }
+.shift-table thead th:first-child, .shift-table thead th:nth-child(2) { z-index: 4; background: var(--surface2); }
+.shift-table .r1, .shift-table .r2, .shift-table .r3, .shift-table .r4, .shift-table .r5 { position: sticky; z-index: 1; }
+.shift-table thead th.r1, .shift-table thead th.r2, .shift-table thead th.r3, .shift-table thead th.r4, .shift-table thead th.r5 { z-index: 4; }
+.shift-table .r5 { right: 0; width: 4.2rem; min-width: 4.2rem; max-width: 4.2rem; }
+.shift-table .r4 { right: 4.2rem; width: 3.4rem; min-width: 3.4rem; max-width: 3.4rem; }
+.shift-table .r3 { right: 7.6rem; width: 2.8rem; min-width: 2.8rem; max-width: 2.8rem; }
+.shift-table .r2 { right: 10.4rem; width: 3rem; min-width: 3rem; max-width: 3rem; }
+.shift-table .r1 { right: 13.4rem; width: 4.8rem; min-width: 4.8rem; max-width: 4.8rem; box-shadow: -2px 0 0 var(--line); }
+.shift-table td.role, .shift-table thead th:nth-child(2) { box-shadow: 2px 0 0 var(--line); }
+.shift-table .cell { scroll-margin: 3.2rem 18.6rem .4rem 11.6rem; }   /* 寄せる時に、固定した上・右・左の下に隠さない */
 .cell {
   appearance: none; border: 1px solid transparent; border-radius: 6px; background: none; color: inherit;
   min-width: 2.6em; min-height: 32px; padding: 2px 4px; font-size: .84rem; line-height: 1.2; display: inline-grid; gap: 0;
@@ -516,11 +544,22 @@ details.m-place > * + * { margin-top: 10px; }
   body:has(#面-勤務表:not([hidden])) #職員の画面へ { display: none !important; }
   body:has(#面-勤務表:not([hidden])) .page { max-width: none; padding: 0; margin: 0; }
   body:has(#面-勤務表:not([hidden])) #面-勤務表 { border: 0; box-shadow: none; padding: 0; gap: 4px; }
-  body:has(#面-勤務表:not([hidden])) #面-勤務表 .scroll { overflow: visible; }
+  body:has(#面-勤務表:not([hidden])) #面-勤務表 .scroll { overflow: visible; max-height: none; min-height: 0; }
+  body:has(#面-勤務表:not([hidden])) #面-勤務表 { display: block; height: auto; min-height: 0; }
+  body:has(#面-勤務表:not([hidden])) #勤務表の上 { display: none; }
+  body:has(#面-勤務表:not([hidden])) .shift-table { border-collapse: collapse; }
+  body:has(#面-勤務表:not([hidden])) .shift-table .r1, body:has(#面-勤務表:not([hidden])) .shift-table .r2, body:has(#面-勤務表:not([hidden])) .shift-table .r3,
+  body:has(#面-勤務表:not([hidden])) .shift-table .r4, body:has(#面-勤務表:not([hidden])) .shift-table td.name, body:has(#面-勤務表:not([hidden])) .shift-table td.role,
+  body:has(#面-勤務表:not([hidden])) .shift-table thead th { min-width: 0; max-width: none; box-shadow: none; }
+  body:has(#面-勤務表:not([hidden])) .shift-table thead th.r1 { width: 4.6em; }
+  body:has(#面-勤務表:not([hidden])) .shift-table thead th.r2, body:has(#面-勤務表:not([hidden])) .shift-table thead th.r3 { width: 2.8em; }
+  body:has(#面-勤務表:not([hidden])) .shift-table thead th.r4 { width: 3.2em; }
   body:has(#面-勤務表:not([hidden])) .shift-table { width: 100%; table-layout: fixed; font-size: 9px; }
   body:has(#面-勤務表:not([hidden])) .shift-table th, body:has(#面-勤務表:not([hidden])) .shift-table td { padding: 1px 0; position: static; }
   body:has(#面-勤務表:not([hidden])) .shift-table th:first-child, body:has(#面-勤務表:not([hidden])) .shift-table td:first-child { width: 6.5em; min-width: 0; padding-left: 2px; }
   body:has(#面-勤務表:not([hidden])) .shift-table thead th:nth-child(2) { width: 5.2em; }   /* 表の列の幅は見出しの行で決まる */
+  body:has(#面-勤務表:not([hidden])) .shift-table thead th:last-child { width: 5em; }   /* 代休の残りを手で書き込める広さ */
+  body:has(#面-勤務表:not([hidden])) .shift-table td.tally.write { background: #fff; }
   body:has(#面-勤務表:not([hidden])) .shift-table td.role { font-size: 7px; white-space: nowrap; }
   body:has(#面-勤務表:not([hidden])) .shift-table th .wd { font-size: 6.5px; }
   body:has(#面-勤務表:not([hidden])) .cell { min-width: 0; min-height: 2.6em; width: 100%; padding: 1px 0; font-size: 9px; border-radius: 2px; }
