@@ -256,23 +256,33 @@ thead th { background: var(--surface2); font-weight: 700; }
   body:has(#面-勤務表:not([hidden])) { height: 100vh; min-height: 520px; display: flex; flex-direction: column; }
   body:has(#面-勤務表:not([hidden])) .page { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; }
   body:has(#面-勤務表:not([hidden])) .page { padding-top: 10px; }
-  body:not(.help-sheet):not(.help-mini):has(#面-勤務表:not([hidden])) .page { padding-bottom: 12px; }
+  body:not(.help-sheet):not(.help-mini):has(#面-勤務表:not([hidden])) .page { padding-bottom: 6px; }
   body:has(#面-勤務表:not([hidden])) #本体 { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
   body:has(#面-勤務表:not([hidden])) .palette { padding-top: 6px; padding-bottom: 6px; }
-  #面-勤務表:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px; }
-  /* 表の行も少し詰める（1人＝勤務とオンコールの2行で 82px → 約64px。押せる高さは28px 残す） */
+  #面-勤務表:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 8px; }
+  /* 縮むのは表の枠だけ。ほかは中身の高さのまま（直す所の一覧は overflow: hidden なので、縮むと下の入れるものに被った。2026-12-04 Windows） */
+  #面-勤務表:not([hidden]) > :not(.scroll) { flex-shrink: 0; }
+  /* 4人見えるように（2026-12-04 矢作さん「Windows で3人ぐらい・4人は見たい」）。上の帯・タブ・日付の見出し・表の行を詰める */
+  body:has(#面-勤務表:not([hidden])) .top.admin-top { padding-top: calc(6px + env(safe-area-inset-top, 0px)); padding-bottom: 6px; }
+  body:has(#面-勤務表:not([hidden])) .tab { padding-top: 5px; padding-bottom: 5px; }
+  .shift-table thead th { padding-top: 1px; padding-bottom: 1px; }
+  /* 表の行（1人＝勤務とオンコールの2行で 82px → 約60px。押せる高さは26px 残す） */
   .shift-table td { padding-top: 1px; padding-bottom: 1px; }
-  .shift-table .cell { min-height: 28px; vertical-align: top; }   /* 文字の下のすき間（ベースライン）で行が伸びないように */
+  .shift-table .cell { min-height: 26px; vertical-align: top; line-height: 1.1; }   /* top＝文字の下のすき間（ベースライン）で行が伸びないように */
+}
+/* 低い画面（Windows のノートなど）では、月の行の説明の文を出さない。下書きの月は［配る］が並んで説明が2行目に回り、表が1人分減った。同じ説明は「使い方」にある */
+@media screen and (max-height: 760px) {
+  #勤務表の説明 { display: none; }
 }
 #勤務表の上 { display: grid; gap: 8px; }
 #勤務表の上:not(:has(> :not([hidden]))) { display: none; }
 #面-勤務表 .scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }   /* 最低の高さを決めると、編集の欄が出た時にカードの下からはみ出す */
-#面-勤務表 .note-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-#面-勤務表 .note-row p { margin: 0; }
+#勤務表の説明 { margin: 0; }
 .legend-btn {
   appearance: none; border: 0; background: none; padding: 2px 0; min-height: 24px;
   color: var(--accent); font-size: .82rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
 }
+.legend-btn.warn { color: var(--warn); }
 .shift-table { border-collapse: separate; border-spacing: 0; }
 .shift-table thead th { position: sticky; top: 0; z-index: 2; background: var(--surface2); }
 .shift-table thead th:first-child, .shift-table td.name { position: sticky; left: 0; width: 6.6rem; min-width: 6.6rem; max-width: 6.6rem; z-index: 1; background: var(--surface); }
@@ -587,7 +597,9 @@ details.m-place > * + * { margin-top: 10px; }
   body:has(#面-勤務表:not([hidden])) #勤務表の説明, body:has(#面-勤務表:not([hidden])) #勤務表を印刷,
   body:has(#面-勤務表:not([hidden])) #勤務表の前の月, body:has(#面-勤務表:not([hidden])) #勤務表の次の月,
   body:has(#面-勤務表:not([hidden])) #職員の画面へ, body:has(#面-勤務表:not([hidden])) #記号の意味を開く { display: none !important; }
+  body:has(#面-勤務表:not([hidden])) #直す所を開く { display: none !important; }
   body:has(#面-勤務表:not([hidden])) #勤務表の凡例 { display: block !important; }   /* 画面で閉じていても、紙には凡例を出す */
+  body:has(#面-勤務表:not([hidden])) #勤務表の不備:not(:empty) { display: block !important; }   /* 直す所も、画面で閉じていても紙には出す */
   body:has(#面-勤務表:not([hidden])) .page { max-width: none; padding: 0; margin: 0; }
   body:has(#面-勤務表:not([hidden])) #面-勤務表 { border: 0; box-shadow: none; padding: 0; gap: 4px; }
   body:has(#面-勤務表:not([hidden])) #面-勤務表 .scroll { overflow: visible; max-height: none; min-height: 0; }

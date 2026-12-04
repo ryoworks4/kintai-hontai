@@ -46,6 +46,7 @@
   // 続けて入れる形（2026-11-21）。表の上で先に選んでおくと、合う行のマスを押すだけで入る。選ばない時は今までどおり
   var 入れるもの = null;        // { 欄: '区分' / '当番', 値, 表示 }
   var 描き直している = false;   // 勤務表を描き直している間（消える代休の残りの欄の blur で送らない。2026-12-04）
+  var 直す所を開いている = false;   // 直す所（不備）の一覧を開いているか
   var 戻す列 = [];              // { 職員ID, 日付, 欄, 元の値, 月 } この画面で変えたマス。「ひとつ戻す」で後ろから戻す
 
   // タブ。前に見ていたタブを覚えておく（この端末の中だけ）
@@ -76,6 +77,12 @@
     var 凡例 = 要素('勤務表の凡例'), 開く = 凡例.hidden;
     凡例.hidden = !開く;
     要素('記号の意味を開く').setAttribute('aria-expanded', String(開く));
+  });
+  // 直す所（不備）の一覧も、月の行の「直す所 N件」を押すと開く。描き直しても開いたままにする（2026-12-04）
+  要素('直す所を開く').addEventListener('click', function () {
+    直す所を開いている = !直す所を開いている;
+    要素('勤務表の不備').hidden = !直す所を開いている;
+    要素('直す所を開く').setAttribute('aria-expanded', String(直す所を開いている));
   });
   要素('月の職員').addEventListener('change', function () {
     しまう('月の職員', 要素('月の職員').value);
@@ -920,6 +927,7 @@
     表.textContent = ''; 操作.textContent = '';
     要素('勤務表の凡例').textContent = '';
     要素('記号の意味を開く').hidden = true;
+    要素('直す所を開く').hidden = true;
     要素('勤務表の不備').hidden = true;
     要素('勤務表の不備').textContent = '';
     月のボタンをそろえる();
@@ -1001,8 +1009,11 @@
     要素('記号の意味を開く').hidden = false;
 
     if (中身.不備.length) {
-      var 一覧 = 要素('勤務表の不備');
-      一覧.hidden = false;
+      var 一覧 = 要素('勤務表の不備'), 開く = 要素('直す所を開く');
+      一覧.hidden = !直す所を開いている;
+      開く.textContent = '直す所 ' + 中身.不備.length + '件';
+      開く.setAttribute('aria-expanded', String(直す所を開いている));
+      開く.hidden = false;
       中身.不備.forEach(function (x) {
         var 人 = 勤務表の人(x.職員ID);
         一覧.appendChild(作る('li', { class: 'li' }, [

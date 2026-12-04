@@ -86,11 +86,11 @@
         <span class="muted small" id="勤務表の状態" role="status"></span>
         <div class="acts" id="勤務表の操作"></div>
         <button type="button" class="btn ghost small" id="勤務表を印刷">印刷</button>
-      </div>
-      <!-- 凡例は「記号の意味」を押すと開く（2026-12-04 Windows の低い画面で表が2人分しか出なかった。印刷には出す） -->
-      <div class="note-row">
+        <!-- 説明・記号の意味・直す所は月の行に並べる。凡例と直す所の一覧は押すと開く
+            （2026-12-04 Windows の低い画面で表が3人分しか出ず、不備の一覧が下の入れるものに被った。印刷には両方出す） -->
         <p class="muted small" id="勤務表の説明"></p>
         <button type="button" class="legend-btn" id="記号の意味を開く" aria-controls="勤務表の凡例" aria-expanded="false" hidden>記号の意味</button>
+        <button type="button" class="legend-btn warn" id="直す所を開く" aria-controls="勤務表の不備" aria-expanded="false" hidden></button>
       </div>
       <p class="muted small" id="勤務表の凡例" hidden></p>
       <ul class="list small" id="勤務表の不備" hidden></ul>
