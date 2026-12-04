@@ -350,7 +350,7 @@
     送り直しつきで送る({ 操作: '自分の勤務表', トークン: 鍵, 月: 見る月 }, function (r) {
       var 文字 = function (o, キー) { return !!o && キー.every(function (k) { return typeof o[k] === 'string'; }); };
       return r.月 === 見る月 && typeof r.配った === 'boolean' && Array.isArray(r.日) &&
-          (!r.配った || r.日.length >= 28) && r.日.every(function (d) {
+          (!r.配った || (r.日.length >= 28 && typeof r.代休の残り === 'string')) && r.日.every(function (d) {
             return 文字(d, ['日付', '区分', '始業', '終業', '当番', 'オンコール', '代休の元', '変わった日時']) && typeof d.休み === 'boolean' && d.日付.slice(0, 7) === 見る月;
           });
     }).then(function (結果) {
@@ -557,7 +557,8 @@
     var 中身 = 勤務表の中身;
     if (!中身) { 状態.textContent = ''; return; }
     if (!中身.配った) { 状態.textContent = 'この月の勤務表は、まだ配られていません。'; return; }
-    状態.textContent = '';
+    // 代休の残りは代表が手で打った値（2026-12-04 矢作さん：職員の勤務表にも出す）。空なら出さない
+    状態.textContent = 中身.代休の残り ? '代休の残り：' + 中身.代休の残り : '';
     var 見た = 勤務表を見た[中身.月] || '';
     var いちばん新しい = 見た;
     中身.日.forEach(function (d) {

@@ -14,12 +14,16 @@
 <script src="admin.js" defer></script>
 </head>
 <body>
-<header class="top">
+<header class="top admin-top">
   <div class="who">
     <span class="date">代表の画面</span>
     <span id="名前"></span>
   </div>
-  <button type="button" class="help-btn" id="使い方を開く" aria-controls="使い方" aria-expanded="false" hidden>？ 使い方</button>
+  <!-- 出勤・退勤の画面へは上の帯の右に置く（2026-12-04 矢作さん：下にあると勤務表の下が空く） -->
+  <div class="top-acts">
+    <a class="top-link" id="職員の画面へ" href="index.html">出勤・退勤の画面へ</a>
+    <button type="button" class="help-btn" id="使い方を開く" aria-controls="使い方" aria-expanded="false" hidden>？ 使い方</button>
+  </div>
 </header>
 
 <main class="page wide">
@@ -83,8 +87,12 @@
         <div class="acts" id="勤務表の操作"></div>
         <button type="button" class="btn ghost small" id="勤務表を印刷">印刷</button>
       </div>
-      <p class="muted small" id="勤務表の説明"></p>
-      <p class="muted small" id="勤務表の凡例"></p>
+      <!-- 凡例は「記号の意味」を押すと開く（2026-12-04 Windows の低い画面で表が2人分しか出なかった。印刷には出す） -->
+      <div class="note-row">
+        <p class="muted small" id="勤務表の説明"></p>
+        <button type="button" class="legend-btn" id="記号の意味を開く" aria-controls="勤務表の凡例" aria-expanded="false" hidden>記号の意味</button>
+      </div>
+      <p class="muted small" id="勤務表の凡例" hidden></p>
       <ul class="list small" id="勤務表の不備" hidden></ul>
       <!-- 枠の固定（2026-12-04）: カードを画面の高さに合わせ、入れるものと編集の欄を表の枠のすぐ上に置く。表の枠が残りの高さを使う -->
       <div class="kinmu-top" id="勤務表の上">
@@ -139,8 +147,6 @@
       </div>
     </div>
   </section>
-
-  <p class="link" id="職員の画面へ"><a href="index.html">出勤・退勤の画面へ</a></p>
 </main>
 
 <aside class="help side" id="使い方" aria-labelledby="使い方の題" hidden>

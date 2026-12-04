@@ -53,6 +53,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 }
 .top .who { display: grid; gap: 2px; min-width: 0; }
 .top .date { font-size: 1.15rem; font-weight: 700; }
+/* 代表の画面（パソコン）は上の帯を1行にする（2026-12-04 低い画面で表に高さを回す） */
+.top.admin-top { padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: 10px; }
+.top.admin-top .who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
 
 .page {
   max-width: 480px; margin: 0 auto;
@@ -228,7 +231,15 @@ thead th { background: var(--surface2); font-weight: 700; }
 .shift-table td.role { color: var(--muted); font-size: .76rem; }
 /* 集計。.sum は段階1の合計タイル（グリッド）なので使わない（同じ名前にするとセルが縦に伸びる） */
 .shift-table td.tally { font-family: var(--mono); font-variant-numeric: tabular-nums; background: var(--surface2); }
-.shift-table td.tally.write { background: var(--surface); min-width: 4em; }   /* 代休の残りは手書きの欄（2026-12-04） */
+.shift-table td.tally.write { background: var(--surface); min-width: 4em; padding: 2px 3px; }   /* 代休の残り（2026-12-04） */
+/* 代休の残りは代表が手で打つ欄（2026-12-04 矢作さん）。前の月から引き継いだ値は薄い字 */
+.shift-table .nokori {
+  width: 100%; min-width: 0; min-height: 30px; padding: 2px 4px; border: 1px dashed var(--line); border-radius: 6px;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: .84rem; text-align: center;
+}
+.shift-table .nokori.carried { color: var(--muted); }
+.shift-table .nokori:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-style: solid; }
+.shift-table .nokori[disabled] { border-color: transparent; background: none; }
 /*
  * 枠の固定（2026-12-04 矢作さん：横に動かすと名前が崩れる・右の集計と上の「入れるもの」を常に出す）。Excel のウィンドウ枠の固定と同じ形。
  * 勤務表は画面の高さの枠の中で縦横に動かし、上（日付）・左（名前と行の名前）・右（集計）を固定する。「入れるもの」は画面の上に貼りつく。
@@ -236,10 +247,32 @@ thead th { background: var(--surface2); font-weight: 700; }
  * 固定する列の幅は rem で決め、left / right の位置と同じ値にする（違うと列が重なるか隙間が出る）。線は collapse だと固定したマスに付いてこないので separate
  */
 /* 勤務表のカードは画面の高さに合わせ、上から 月・凡例・入れるもの（と編集の欄）・表の枠 と並べ、表の枠が残りの高さを全部使う（どれも見えたまま） */
-#面-勤務表:not([hidden]) { display: flex; flex-direction: column; height: calc(100vh - env(safe-area-inset-top, 0px) - 16px); min-height: 560px; }
+/*
+ * 2026-12-04 Windows（レッツノート14インチ）で名前が2人分しか出ず、下が空いた（ブラウザの中の高さ約600）。
+ * カードを「画面の高さ」にしていたが、カードは上の帯とタブの下から始まるので、ページを送る形になり、下に余白が出ていた。
+ * 勤務表のタブでは、ページ全体（上の帯・タブ・カード）を画面の高さに収め、カードが残りを使う。画面がとても低い時（520未満）だけページを送る
+ */
+@media screen {
+  body:has(#面-勤務表:not([hidden])) { height: 100vh; min-height: 520px; display: flex; flex-direction: column; }
+  body:has(#面-勤務表:not([hidden])) .page { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; }
+  body:has(#面-勤務表:not([hidden])) .page { padding-top: 10px; }
+  body:not(.help-sheet):not(.help-mini):has(#面-勤務表:not([hidden])) .page { padding-bottom: 12px; }
+  body:has(#面-勤務表:not([hidden])) #本体 { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+  body:has(#面-勤務表:not([hidden])) .palette { padding-top: 6px; padding-bottom: 6px; }
+  #面-勤務表:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+  /* 表の行も少し詰める（1人＝勤務とオンコールの2行で 82px → 約64px。押せる高さは28px 残す） */
+  .shift-table td { padding-top: 1px; padding-bottom: 1px; }
+  .shift-table .cell { min-height: 28px; vertical-align: top; }   /* 文字の下のすき間（ベースライン）で行が伸びないように */
+}
 #勤務表の上 { display: grid; gap: 8px; }
 #勤務表の上:not(:has(> :not([hidden]))) { display: none; }
-#面-勤務表 .scroll { flex: 1 1 auto; min-height: 220px; overflow: auto; }
+#面-勤務表 .scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }   /* 最低の高さを決めると、編集の欄が出た時にカードの下からはみ出す */
+#面-勤務表 .note-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+#面-勤務表 .note-row p { margin: 0; }
+.legend-btn {
+  appearance: none; border: 0; background: none; padding: 2px 0; min-height: 24px;
+  color: var(--accent); font-size: .82rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
 .shift-table { border-collapse: separate; border-spacing: 0; }
 .shift-table thead th { position: sticky; top: 0; z-index: 2; background: var(--surface2); }
 .shift-table thead th:first-child, .shift-table td.name { position: sticky; left: 0; width: 6.6rem; min-width: 6.6rem; max-width: 6.6rem; z-index: 1; background: var(--surface); }
@@ -270,16 +303,20 @@ thead th { background: var(--surface2); font-weight: 700; }
 .cell[disabled] { cursor: default; }
 .cell.other { opacity: .35; }
 /* 勤務表：表の上の「入れるもの」（続けて入れる形・2026-11-21） */
-.palette { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.palette { display: grid; gap: 5px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .palette.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.palette .row { gap: 6px; }
+.palette .row { gap: 5px; }
 .palette .lbl { font-size: .8rem; font-weight: 700; color: var(--muted); min-width: 2.6em; }
+.palette .chip { min-height: 28px; padding: 2px 9px; font-size: .8rem; }   /* 2026-12-04 低い画面で表に高さを回すため小さく（4段→3段） */
+.palette .btn.small { min-height: 28px; padding: 2px 10px; font-size: .8rem; }
 .palette .chip.duty { border-color: var(--night); color: var(--night); }
 .palette .chip.duty.on { background: var(--night); border-color: var(--night); color: var(--surface); }
-.palette .now { flex: 1 1 18em; font-size: .86rem; color: var(--muted); }
+.palette .now { flex: 1 1 14em; font-size: .8rem; color: var(--muted); }
 .editor { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 10px; background: var(--surface2); }
 .editor .row { gap: 8px; }
 .editor .chips .chip { min-height: 36px; }
+#マスの編集 { padding: 8px 10px; gap: 6px; }
+#マスの編集 .chip { min-height: 28px; padding: 2px 9px; font-size: .8rem; }   /* 入れるものと同じ大きさ（2026-12-04 低い画面） */
 .editor select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
 .tmp { display: inline-block; font-size: .7rem; font-weight: 700; padding: 0 7px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn); vertical-align: 1px; }
 .list.small .li { grid-template-columns: 5.5em 1fr; font-size: .85rem; }
@@ -353,6 +390,14 @@ thead th { background: var(--surface2); font-weight: 700; }
   font-weight: 700; padding: 6px 14px; min-height: 40px; white-space: nowrap;
 }
 .help-btn[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+/* 代表の画面の上の帯の右：「出勤・退勤の画面へ」と「？ 使い方」を並べる */
+.top-acts { flex: none; display: flex; align-items: center; gap: 8px; }
+.top-link {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px; border-radius: 999px;
+  border: 1px solid currentColor; color: var(--accent-ink); font-weight: 700; font-size: .9rem;
+  text-decoration: none; white-space: nowrap;
+}
+.top-link:hover { background: rgba(255, 255, 255, .12); }
 a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .help { position: fixed; z-index: 10; background: var(--surface); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .help.side { top: 0; right: 0; bottom: 0; width: var(--help-w); border-left: 1px solid var(--line); }
@@ -541,7 +586,8 @@ details.m-place > * + * { margin-top: 10px; }
   body:has(#面-勤務表:not([hidden])) #マスの編集, body:has(#面-勤務表:not([hidden])) #勤務表の操作,
   body:has(#面-勤務表:not([hidden])) #勤務表の説明, body:has(#面-勤務表:not([hidden])) #勤務表を印刷,
   body:has(#面-勤務表:not([hidden])) #勤務表の前の月, body:has(#面-勤務表:not([hidden])) #勤務表の次の月,
-  body:has(#面-勤務表:not([hidden])) #職員の画面へ { display: none !important; }
+  body:has(#面-勤務表:not([hidden])) #職員の画面へ, body:has(#面-勤務表:not([hidden])) #記号の意味を開く { display: none !important; }
+  body:has(#面-勤務表:not([hidden])) #勤務表の凡例 { display: block !important; }   /* 画面で閉じていても、紙には凡例を出す */
   body:has(#面-勤務表:not([hidden])) .page { max-width: none; padding: 0; margin: 0; }
   body:has(#面-勤務表:not([hidden])) #面-勤務表 { border: 0; box-shadow: none; padding: 0; gap: 4px; }
   body:has(#面-勤務表:not([hidden])) #面-勤務表 .scroll { overflow: visible; max-height: none; min-height: 0; }
@@ -560,6 +606,7 @@ details.m-place > * + * { margin-top: 10px; }
   body:has(#面-勤務表:not([hidden])) .shift-table thead th:nth-child(2) { width: 5.2em; }   /* 表の列の幅は見出しの行で決まる */
   body:has(#面-勤務表:not([hidden])) .shift-table thead th:last-child { width: 5em; }   /* 代休の残りを手で書き込める広さ */
   body:has(#面-勤務表:not([hidden])) .shift-table td.tally.write { background: #fff; }
+  body:has(#面-勤務表:not([hidden])) .shift-table .nokori { border: 0; background: none; color: #000; font-size: 9px; padding: 0; min-height: 0; }
   body:has(#面-勤務表:not([hidden])) .shift-table td.role { font-size: 7px; white-space: nowrap; }
   body:has(#面-勤務表:not([hidden])) .shift-table th .wd { font-size: 6.5px; }
   body:has(#面-勤務表:not([hidden])) .cell { min-width: 0; min-height: 2.6em; width: 100%; padding: 1px 0; font-size: 9px; border-radius: 2px; }
