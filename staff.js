@@ -351,7 +351,7 @@
       var 文字 = function (o, キー) { return !!o && キー.every(function (k) { return typeof o[k] === 'string'; }); };
       return r.月 === 見る月 && typeof r.配った === 'boolean' && Array.isArray(r.日) &&
           (!r.配った || r.日.length >= 28) && r.日.every(function (d) {
-            return 文字(d, ['日付', '区分', '始業', '終業', '当番', '変わった日時']) && typeof d.休み === 'boolean' && d.日付.slice(0, 7) === 見る月;
+            return 文字(d, ['日付', '区分', '始業', '終業', '当番', 'オンコール', '代休の元', '変わった日時']) && typeof d.休み === 'boolean' && d.日付.slice(0, 7) === 見る月;
           });
     }).then(function (結果) {
       if (番 !== 勤務表を読む番) return;
@@ -563,13 +563,14 @@
     中身.日.forEach(function (d) {
       var w = new Date(d.日付 + 'T00:00:00Z').getUTCDay();
       var 右 = 作る('span', { class: 'acts' });
-      var m = /^(\d\d:\d\d)(から|まで)$/.exec(d.当番);
-      if (d.当番 === '○') 右.appendChild(作る('span', { class: 'tag night', text: '当番' }));
-      else if (m) 右.appendChild(作る('span', { class: 'tag night', text: m[2] === 'まで' ? '〜' + Number(m[1].slice(0, 2)) + m[1].slice(2) + ' 当番' : Number(m[1].slice(0, 2)) + m[1].slice(2) + '〜 当番' }));
+      // ⑤ オンコールの時間は裏が決める（平日 18:00〜9:00・土日祝と休業日 9:00〜9:00。2026-12-04 チャット）
+      if (d.オンコール) 右.appendChild(作る('span', { class: 'tag night', text: 'オンコール ' + d.オンコール }));
       if (d.変わった日時 && d.変わった日時 > 見た) 右.appendChild(作る('span', { class: 'tag chg', text: '変わりました' }));
       if (d.変わった日時 > いちばん新しい) いちばん新しい = d.変わった日時;
       var 休みの名前 = { 祝: '祝日・休み', 代: '代休', 夏: '夏季休暇', 年: '有給', 正: '年末年始', 忌: '忌引', 特: '特別休暇' };
       // 配った後も代表がまだ入れていない日（区分が空）は、休みと決まったわけではない
+      // ② 代休には、どの日の出勤の分かを添える（2026-12-04 チャット）
+      if (d.区分 === '代' && d.代休の元) 休みの名前 = Object.assign({}, 休みの名前, { 代: '代休（' + Number(d.代休の元.slice(5, 7)) + '/' + Number(d.代休の元.slice(8)) + 'の分）' });
       var 中 = d.休み ? (d.区分 === '' ? 'まだ決まっていません' : 休みの名前[d.区分] || '休み')
           : Number(d.始業.slice(0, 2)) + d.始業.slice(2) + '〜' + Number(d.終業.slice(0, 2)) + d.終業.slice(2) + (d.区分 !== '日' ? '（' + d.区分 + '）' : '');
       一覧.appendChild(作る('li', { class: 'li' + (d.休み ? ' off' : '') }, [

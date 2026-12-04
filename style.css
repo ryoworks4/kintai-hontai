@@ -237,6 +237,8 @@ thead th { background: var(--surface2); font-weight: 700; }
 .cell.picked { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .cell.changed { outline: 2px solid var(--warn); outline-offset: -2px; }
 .cell small { font-size: .66rem; font-weight: 400; color: var(--muted); }
+.cell .oncall { font-size: .62rem; letter-spacing: -.03em; }   /* ⑤ オンコールの時間（18:00〜 / 9:00 の2段）。表の横幅を広げすぎない */
+.cell.duty small { font-size: .6rem; }
 .cell[disabled] { cursor: default; }
 .cell.other { opacity: .35; }
 /* 勤務表：表の上の「入れるもの」（続けて入れる形・2026-11-21） */
@@ -497,3 +499,33 @@ details.m-place > * + * { margin-top: 10px; }
 .m-faq > div:first-child { border-top: 0; padding-top: 2px; }
 .m-faq dt { font-weight: 700; margin-bottom: 4px; }
 .m-faq dd { margin: 0; line-height: 1.7; }
+
+/*
+ * ① 勤務表の印刷（2026-12-04 チャット）。勤務表のタブを開いている時だけ、A4横1枚に1か月と集計を入れる。
+ * ボタン・入れるもの・編集の欄・吹き出し・使い方は出さない。色は紙でも残す（土日の色・休み・オンコールの地）
+ */
+@page { size: A4 landscape; margin: 8mm; }
+@media print {
+  body:has(#面-勤務表:not([hidden])) { background: #fff; color: #000; font-size: 9px; }
+  body:has(#面-勤務表:not([hidden])) .top, body:has(#面-勤務表:not([hidden])) .tabs-row,
+  body:has(#面-勤務表:not([hidden])) #知らせ, body:has(#面-勤務表:not([hidden])) .chat-fab,
+  body:has(#面-勤務表:not([hidden])) #使い方, body:has(#面-勤務表:not([hidden])) #入れるもの,
+  body:has(#面-勤務表:not([hidden])) #マスの編集, body:has(#面-勤務表:not([hidden])) #勤務表の操作,
+  body:has(#面-勤務表:not([hidden])) #勤務表の説明, body:has(#面-勤務表:not([hidden])) #勤務表を印刷,
+  body:has(#面-勤務表:not([hidden])) #勤務表の前の月, body:has(#面-勤務表:not([hidden])) #勤務表の次の月,
+  body:has(#面-勤務表:not([hidden])) #職員の画面へ { display: none !important; }
+  body:has(#面-勤務表:not([hidden])) .page { max-width: none; padding: 0; margin: 0; }
+  body:has(#面-勤務表:not([hidden])) #面-勤務表 { border: 0; box-shadow: none; padding: 0; gap: 4px; }
+  body:has(#面-勤務表:not([hidden])) #面-勤務表 .scroll { overflow: visible; }
+  body:has(#面-勤務表:not([hidden])) .shift-table { width: 100%; table-layout: fixed; font-size: 9px; }
+  body:has(#面-勤務表:not([hidden])) .shift-table th, body:has(#面-勤務表:not([hidden])) .shift-table td { padding: 1px 0; position: static; }
+  body:has(#面-勤務表:not([hidden])) .shift-table th:first-child, body:has(#面-勤務表:not([hidden])) .shift-table td:first-child { width: 6.5em; min-width: 0; padding-left: 2px; }
+  body:has(#面-勤務表:not([hidden])) .shift-table thead th:nth-child(2) { width: 5.2em; }   /* 表の列の幅は見出しの行で決まる */
+  body:has(#面-勤務表:not([hidden])) .shift-table td.role { font-size: 7px; white-space: nowrap; }
+  body:has(#面-勤務表:not([hidden])) .shift-table th .wd { font-size: 6.5px; }
+  body:has(#面-勤務表:not([hidden])) .cell { min-width: 0; min-height: 2.6em; width: 100%; padding: 1px 0; font-size: 9px; border-radius: 2px; }
+  body:has(#面-勤務表:not([hidden])) .cell small, body:has(#面-勤務表:not([hidden])) .cell .oncall { font-size: 7px; letter-spacing: -.03em; }
+  body:has(#面-勤務表:not([hidden])) .cell.picked { box-shadow: none; }
+  body:has(#面-勤務表:not([hidden])) #勤務表の凡例, body:has(#面-勤務表:not([hidden])) #勤務表の不備 { font-size: 7.5px; }
+  body:has(#面-勤務表:not([hidden])) * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
