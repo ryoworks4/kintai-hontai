@@ -282,7 +282,8 @@
   // 代表の日の訪問・記録には、直す時の ID と、消した・足したの印がある（非常勤 B）
   function 代表の日か(d) {
     var 組か = function (n) { return typeof n.ID === 'string' && typeof n.消した === 'boolean' && typeof n.足した === 'boolean'; };
-    return 日の形か(d, true) && typeof d.前後が重なる === 'boolean' && d.訪問.every(組か) && d.記録.every(組か);
+    return 日の形か(d, true) && typeof d.前後が重なる === 'boolean' && d.訪問.every(組か) && d.記録.every(組か) &&
+        typeof d.予定.区分 === 'string';   // 配った勤務表のその日の区分（配る前の月は空。2026-12-05）
   }
 
   function 合計の形か(g) {
@@ -461,7 +462,9 @@
     var 記録あり = !!(d.出勤 || d.退勤 || d.夜.length || d.訪問.length || d.記録.length);
     var tr = 作る('tr', { class: d.確認 === '確認待ち' || d.前後が重なる ? 'wait' : (記録あり ? '' : 'empty') });
 
-    tr.appendChild(作る('td', { text: 日付の表示(d.日付) }));
+    // 日の横に、配った勤務表のその日の区分（日・休・ハ1…）を出す。予定との差の理由を見比べるため（2026-12-05 矢作さん）
+    tr.appendChild(作る('td', { class: 'day' }, [日付の表示(d.日付)].concat(d.予定.区分
+      ? [作る('span', { class: 'kubun' + (d.予定.休み ? ' off' : ''), text: d.予定.区分 })] : [])));
 
     var 時刻 = 作る('td', { class: 'mono' });
     if (d.出勤 || d.退勤) {

@@ -180,6 +180,10 @@ thead th { background: var(--surface2); font-weight: 700; }
 .sum.wait b { color: var(--warn); }
 .month-table td { vertical-align: top; padding: 6px 10px; }
 .month-table .btn.small { min-height: 28px; padding: 2px 10px; }
+/* 出勤簿の日の横の区分（配った勤務表の記号・2026-12-05） */
+.month-table td.day { white-space: nowrap; }
+.month-table .kubun { margin-left: 6px; font-weight: 700; }
+.month-table .kubun.off { color: var(--muted); font-weight: 400; }
 .month-table td.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .month-table td.night { color: var(--night); }
 .month-table tr.wait td { background: var(--warn-soft); }
