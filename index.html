@@ -59,6 +59,8 @@
           <button type="button" id="出勤">出勤<small id="出勤の時刻">押すと時刻が残る</small></button>
           <button type="button" class="out" id="退勤">退勤<small id="退勤の時刻">—</small></button>
         </div>
+        <!-- 前の日の退勤を押し忘れた時の一言（2026-12-08 職員「昨日押し忘れたら、今日の日付で押せない」） -->
+        <p class="small warn-text" id="退勤の押し忘れ" hidden></p>
         <p class="done" id="状態" role="status"></p>
       </div>
 
