@@ -713,7 +713,7 @@ function 端末の時分(ミリ秒) {
 
 // ── 段階1の表示（日報・1か月の表）────────────────────────────
 
-var 理由を聞く分 = 15;   // 裏と同じ（予定の退勤よりこの分以上長い時だけ理由を聞く）
+var 理由を聞く分 = 15;   // 裏と同じ（予定の退勤よりこの分以上長い時・予定の始業よりこの分以上早く出勤した時だけ理由を聞く）
 
 /** 「yyyy-MM-dd HH:mm(:ss)」→ 分。日本時間の数字のまま数える（差を出すため。今の分() と同じ物差し） */
 function 分に(日時) {
@@ -764,13 +764,15 @@ function 日を足す(日付, n) {
   return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + n)).toISOString().slice(0, 10);
 }
 
-/** 裏が返す1日分の形。職員向けには 確認・給与へ分・直した欄 が無い */
+/** 裏が返す1日分の形。職員向けには 確認・給与へ分・朝の確認・朝の給与へ分・直した欄 が無い */
 function 日の形か(d, 管理者向け) {
   var 時刻か = function (v) { return v === '' || /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(v); };
   var 分か = function (v) { return v === null || (typeof v === 'number' && Math.floor(v) === v); };
   return !!d && /^\d{4}-\d\d-\d\d$/.test(d.日付) && 時刻か(d.出勤) && 時刻か(d.退勤) &&
       typeof d.休憩分 === 'number' && 分か(d.働いた分) && 分か(d.差分) &&
       typeof d.理由 === 'string' && typeof d.理由が要る === 'boolean' &&
+      // 朝（予定の始業より早く出勤した分。2026-12-15）。出さない日は朝の差分が null
+      分か(d.朝の差分) && typeof d.朝の理由 === 'string' && typeof d.朝の理由が要る === 'boolean' &&
       // 段階2: 休みの日（予定なし）は 始業・終業が空で 休み=true
       !!d.予定 && typeof d.予定.休み === 'boolean' &&
       (d.予定.休み ? d.予定.始業 === '' && d.予定.終業 === '' : /^\d\d:\d\d$/.test(d.予定.始業) && /^\d\d:\d\d$/.test(d.予定.終業)) &&
@@ -789,6 +791,7 @@ function 日の形か(d, 管理者向け) {
             分か(n.時間) && typeof n.開始なし === 'boolean' && typeof n.終了なし === 'boolean';
       }) &&
       (!管理者向け || (typeof d.確認 === 'string' && typeof d.給与へ分 === 'number' &&
+          typeof d.朝の確認 === 'string' && typeof d.朝の給与へ分 === 'number' &&
           Array.isArray(d.直した欄) && d.直した欄.every(function (k) { return typeof k === 'string'; })));
 }
 
