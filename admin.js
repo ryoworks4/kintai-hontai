@@ -621,152 +621,28 @@
 
   // ── 直す ──────────────────────────────────────────
 
-  /** 1日分の直す欄。時刻を消すと「なし」。日付は、翌日のしるしと夜の時刻から決める */
+  /**
+   * 1日分の直す欄。時刻を消すと「なし」。日付は、翌日のしるしと夜の時刻から決める。
+   * 欄は、出勤・退勤・休憩・理由／夜の呼び出し／非常勤の訪問と記録 の3つに分けて作る。どれも 欄たち に
+   * { 欄, 元の値, 新しい値を出す() } を足し、［直す］を押した時に、変わった欄だけを送る
+   */
   function 直す行を作る(d) {
-    var 欄たち = [];   // { 欄, 元の値, 新しい値を出す() }
+    var 欄たち = [];
     var 用紙 = 作る('form', { class: 'fix-form', novalidate: '' });
     var 入れ物 = 作る('div', { class: 'fix-grid' });
-    var id = function (名) { return '直す-' + d.日付 + '-' + 名; };
-    var 時刻の欄 = function (名, 値) {
-      return 作る('input', { id: id(名), type: 'time', class: 'input', value: 値 ? 値.slice(11, 16) : '' });
-    };
-    // 時刻の欄を変えていなければ、元の値をそのまま使う。日付を作り直すと、触っていない欄が別の日に変わり得る
-    //（2026-10-18 Codex 1回目 A: 出発と帰着が同じ時刻だと、帰着が翌日になった）
-    var 変えていなければ元 = function (欄, 元, 作り直す) {
-      return 欄.value === (元 ? 元.slice(11, 16) : '') ? 元 : 作り直す();
-    };
-    var 置く = function (ラベル, 名, 中身) {
-      入れ物.appendChild(作る('label', { for: id(名), class: 'field' }, [作る('span', { text: ラベル })].concat(中身)));
-    };
+    出退勤と理由の欄を足す(d, 入れ物, 欄たち);
+    夜の呼び出しの欄を足す(d, 入れ物, 欄たち);
+    var 組 = 訪問と記録の欄を作る(d, 欄たち);
 
-    var 出勤 = 時刻の欄('出勤', d.出勤);
-    置く('出勤', '出勤', [出勤]);
-    欄たち.push({ 欄: '出勤', 元の値: d.出勤, 新しい値を出す: function () {
-      return 変えていなければ元(出勤, d.出勤, function () { return 出勤.value ? d.日付 + ' ' + 出勤.value : ''; });
-    } });
-
-    var 退勤 = 時刻の欄('退勤', d.退勤);
-    var 翌日 = 作る('input', { id: id('翌日'), type: 'checkbox', 'aria-label': '退勤が0時を過ぎた（翌日の時刻）' });
-    var 元は翌日 = !!d.退勤 && d.退勤.slice(0, 10) !== d.日付;
-    翌日.checked = 元は翌日;
-    置く('退勤', '退勤', [作る('div', { class: 'stack' }, [退勤, 作る('span', { class: 'check small' }, [翌日, '0時を過ぎた（翌日の時刻）'])])]);
-    欄たち.push({ 欄: '退勤', 元の値: d.退勤, 新しい値を出す: function () {
-      if (翌日.checked === 元は翌日) {
-        return 変えていなければ元(退勤, d.退勤, function () { return 退勤.value ? (翌日.checked ? 日を足す(d.日付, 1) : d.日付) + ' ' + 退勤.value : ''; });
-      }
-      return 退勤.value ? (翌日.checked ? 日を足す(d.日付, 1) : d.日付) + ' ' + 退勤.value : '';
-    } });
-
-    var 休憩 = 作る('input', { id: id('休憩'), type: 'number', class: 'input', min: '0', max: '600', step: '5', inputmode: 'numeric', value: String(d.休憩分) });
-    置く('休憩（分）', '休憩', [休憩]);
-    欄たち.push({ 欄: '休憩', 元の値: String(d.休憩分), 新しい値を出す: function () { return 休憩.value.trim(); } });
-
-    // 朝の理由は、朝の理由を聞いた日か、朝の理由が入っている日だけ出す（2026-12-15）
-    if (d.朝の理由が要る || d.朝の理由) {
-      var 朝の理由 = 理由を選ぶ欄(id('朝の理由'), 朝の理由の選択肢一覧(), d.朝の理由);
-      置く('朝の理由', '朝の理由', [朝の理由]);
-      欄たち.push({ 欄: '朝の理由', 元の値: d.朝の理由, 新しい値を出す: function () { return 朝の理由.value; } });
-    }
-
-    var 理由 = 理由を選ぶ欄(id('理由'), 理由の選択肢一覧(), d.理由);
-    置く('理由', '理由', [理由]);
-    欄たち.push({ 欄: '理由', 元の値: d.理由, 新しい値を出す: function () { return 理由.value; } });
-
-    d.夜.forEach(function (n, i) {
-      var 出発 = 時刻の欄('出発' + i, n.出発), 帰着 = 時刻の欄('帰着' + i, n.帰着);
-      // 出発は 0:00〜9:00 なら次の日。帰着は出発の時刻より前なら出発の次の日、同じか後なら出発と同じ日
-      var 出発の値 = function () {
-        return 変えていなければ元(出発, n.出発, function () {
-          if (!出発.value) return '';
-          return (出発.value < '09:00' ? 日を足す(d.日付, 1) : d.日付) + ' ' + 出発.value;
-        });
-      };
-      置く('夜の出発' + (d.夜.length > 1 ? (i + 1) : ''), '出発' + i, [出発]);
-      置く('夜の帰着' + (d.夜.length > 1 ? (i + 1) : ''), '帰着' + i, [帰着]);
-      欄たち.push({ 欄: '出発:' + n.出発ID, 元の値: n.出発, 新しい値を出す: 出発の値 });
-      欄たち.push({ 欄: '帰着:' + n.出発ID, 元の値: n.帰着, 新しい値を出す: function () {
-        var 発 = 出発の値() || n.出発;
-        if (発 === n.出発 && 帰着.value === (n.帰着 ? n.帰着.slice(11, 16) : '')) return n.帰着;
-        if (!帰着.value || !発) return '';
-        return (帰着.value < 発.slice(11, 16) ? 日を足す(発.slice(0, 10), 1) : 発.slice(0, 10)) + ' ' + 帰着.value;
-      } });
-    });
-
-    // 非常勤の訪問と家で書く記録（非常勤 B 10）。1組＝1行（始め・終わり・分・消す）。終わりが始めより前の時刻なら次の日。
-    // 時刻は空にできない（要らない組は「消す」）。足した組は ID を画面で作る（V- と12けた）
-    var 組たち = 作る('div', { class: 'fix-visits' });
-    var 組がある = false;
-    var 組のチェック = [];   // 送る前に、時刻の空・終わりと分のそろいを確かめる
-    var 組の欄を作る = function (n, 列, 番号, 新しい) {
-      組がある = true;
-      var 始 = 列 === '訪問' ? '出発' : '開始', 頭 = 列 === '訪問' ? '訪問の' : '記録の';
-      var 名 = (新しい ? 'n' : 列 === '訪問' ? 'v' : 'r') + 番号;   // 欄の id（足す訪問は n1, n2…）
-      var 始め = 時刻の欄(名 + '始め', n[始]), 終わり = 時刻の欄(名 + '終わり', n.終了);
-      var 部品 = [始め, document.createTextNode('→'), 終わり];
-      var 分 = null, 消す = null;
-      if (列 === '訪問') {
-        分 = 作る('select', { id: id(名 + '分'), class: 'input', 'aria-label': '訪問の分' });
-        [''].concat(['20', '40', '60']).forEach(function (s) {
-          var o = 作る('option', { value: s, text: s ? s + '分' : '分なし' });
-          if (s === (n.分 ? String(n.分) : '')) o.selected = true;
-          分.appendChild(o);
-        });
-        部品.push(分);
-      }
-      if (!新しい) {
-        消す = 作る('input', { id: id(名 + '消す'), type: 'checkbox', 'aria-label': '消す（数えない）' });
-        消す.checked = !!n.消した;
-        部品.push(作る('span', { class: 'check small' }, [消す, '消す']));
-      }
-      var 題 = 新しい ? '足す訪問' : (列 === '訪問' ? '訪問' : '記録') + 番号;
-      組たち.appendChild(作る('label', { for: id(名 + '始め'), class: 'field' }, [作る('span', { text: 題 }), 作る('div', { class: 'visit-row' }, 部品)]));
-      var 始めの値 = function () {
-        return 変えていなければ元(始め, n[始], function () { return 始め.value ? d.日付 + ' ' + 始め.value : ''; });
-      };
-      // 終わりは、触った時だけ作り直す（触っていなければ押した時刻のまま。日付をずらさない）
-      var 終わりの値 = function () {
-        if (終わり.value === (n.終了 ? n.終了.slice(11, 16) : '')) return n.終了;
-        if (!終わり.value) return '';
-        var 発 = 始めの値() || n[始];
-        if (!発) return (n.終了 ? n.終了.slice(0, 10) : d.日付) + ' ' + 終わり.value;
-        return (終わり.value < 発.slice(11, 16) ? 日を足す(発.slice(0, 10), 1) : 発.slice(0, 10)) + ' ' + 終わり.value;
-      };
-      欄たち.push({ 欄: 頭 + 始 + ':' + n.ID, 元の値: n[始], 新しい値を出す: 始めの値 });
-      欄たち.push({ 欄: 頭 + '終了:' + n.ID, 元の値: n.終了, 新しい値を出す: 終わりの値 });
-      if (分) 欄たち.push({ 欄: '訪問の分:' + n.ID, 元の値: n.分 ? String(n.分) : '', 新しい値を出す: function () { return 分.value; } });
-      if (消す) 欄たち.push({ 欄: (列 === '訪問' ? '訪問を消す:' : '記録を消す:') + n.ID, 元の値: n.消した ? '消す' : '', 新しい値を出す: function () { return 消す.checked ? '消す' : ''; } });
-      組のチェック.push(function () {
-        if (新しい && !始め.value && !終わり.value && !分.value) return '';   // 何も入れていない「足す訪問」は送らない
-        if ((n[始] && !始めの値()) || (n.終了 && !終わりの値())) return '訪問・記録の時刻は空にできません。要らない時は「消す」に印を付けてください。';
-        if (新しい && (!始め.value || !終わり.value)) return '足す訪問には出発と終了の時刻を入れてください。';
-        if (分 && !!終わりの値() !== !!分.value) return '終了のある訪問には分（20・40・60）を選んでください。終了の無い訪問には選べません。';
-        return '';
-      });
-    };
-    d.訪問.forEach(function (n, i) { 組の欄を作る(n, '訪問', i + 1, false); });
-    d.記録.forEach(function (n, i) { 組の欄を作る(n, '記録', i + 1, false); });
-    // 何も入れていない「足す訪問」は、どの欄も元の値（空）のままなので送られない
-    var 足した数 = 0;
-    if (月の中身.職員.雇用 === '非常勤' || d.訪問.length) {
-      var 足す = 作る('button', { type: 'button', class: 'btn ghost small', text: '訪問を足す' });
-      足す.addEventListener('click', function () {
-        var 新ID = 'V-' + 新しい操作ID().replace(/[^0-9a-f]/g, '').slice(0, 12);
-        組の欄を作る({ ID: 新ID, 出発: '', 終了: '', 分: null, 消した: false }, '訪問', ++足した数, true);
-        組たち.appendChild(足す);   // ボタンをいつも最後に
-      });
-      組たち.appendChild(足す);
-      組がある = true;
-    }
-
-    var なぜ = 作る('input', { id: id('なぜ'), type: 'text', class: 'input', maxlength: '100', placeholder: '例: 押し忘れ' });
-    置く('直す理由（残ります）', 'なぜ', [なぜ]);
+    var なぜ = 作る('input', { id: 直す欄のID(d, 'なぜ'), type: 'text', class: 'input', maxlength: '100', placeholder: '例: 押し忘れ' });
+    直す欄を置く(d, 入れ物, '直す理由（残ります）', 'なぜ', [なぜ]);
 
     var 返事 = 作る('p', { class: 'reply', role: 'status' });
     var 送る = 作る('button', { type: 'submit', class: 'btn', text: '直す' });
     var やめる = 作る('button', { type: 'button', class: 'btn ghost', text: 'やめる' });
     やめる.addEventListener('click', function () { 開いている直し = ''; 月を描く(); });
     用紙.appendChild(入れ物);
-    if (組がある) 用紙.appendChild(組たち);
+    if (組.枠) 用紙.appendChild(組.枠);
     用紙.appendChild(作る('p', { class: 'muted small', text: '出勤・退勤・夜の帰着の時刻を消すと「なし」になります。夜の呼び出しの出発を消すと、その呼び出しは数えません。訪問と記録は「消す」に印を付けると数えません。押した時刻の記録は消えずに残ります。' }));
     用紙.appendChild(作る('div', { class: 'acts' }, [送る, やめる]));
     用紙.appendChild(返事);
@@ -774,9 +650,9 @@
     用紙.addEventListener('submit', function (e) {
       e.preventDefault();
       if (!表と選択が同じか()) return;
-      var 組の誤り = 組のチェック.map(function (f) { return f(); }).filter(Boolean)[0];
+      var 組の誤り = 組.誤り();
       if (組の誤り) { 返事.textContent = 組の誤り; return; }
-      var 変更 =欄たち.map(function (f) { return { 欄: f.欄, 元の値: f.元の値, 新しい値: f.新しい値を出す() }; })
+      var 変更 = 欄たち.map(function (f) { return { 欄: f.欄, 元の値: f.元の値, 新しい値: f.新しい値を出す() }; })
           .filter(function (c) { return c.新しい値 !== c.元の値; });
       if (!変更.length) { 返事.textContent = '変えた所がありません。'; return; }
       送る.disabled = true;
@@ -790,6 +666,171 @@
     });
 
     return 作る('tr', { class: 'fix-row' }, [作る('td', { colspan: '9' }, [用紙])]);
+  }
+
+  function 直す欄のID(d, 名) { return '直す-' + d.日付 + '-' + 名; }
+
+  function 直す時刻の欄(d, 名, 値) {
+    return 作る('input', { id: 直す欄のID(d, 名), type: 'time', class: 'input', value: 値 ? 値.slice(11, 16) : '' });
+  }
+
+  function 直す欄を置く(d, 入れ物, ラベル, 名, 中身) {
+    入れ物.appendChild(作る('label', { for: 直す欄のID(d, 名), class: 'field' }, [作る('span', { text: ラベル })].concat(中身)));
+  }
+
+  /**
+   * 時刻の欄を変えていなければ、元の値をそのまま使う。日付を作り直すと、触っていない欄が別の日に変わり得る
+   *（2026-10-18 Codex 1回目 A: 出発と帰着が同じ時刻だと、帰着が翌日になった）
+   */
+  function 変えていなければ元(欄, 元, 作り直す) {
+    return 欄.value === (元 ? 元.slice(11, 16) : '') ? 元 : 作り直す();
+  }
+
+  /** 直す欄のうち、出勤・退勤・休憩・朝の理由・理由 */
+  function 出退勤と理由の欄を足す(d, 入れ物, 欄たち) {
+    var 出勤 = 直す時刻の欄(d, '出勤', d.出勤);
+    直す欄を置く(d, 入れ物, '出勤', '出勤', [出勤]);
+    欄たち.push({ 欄: '出勤', 元の値: d.出勤, 新しい値を出す: function () {
+      return 変えていなければ元(出勤, d.出勤, function () { return 出勤.value ? d.日付 + ' ' + 出勤.value : ''; });
+    } });
+
+    var 退勤 = 直す時刻の欄(d, '退勤', d.退勤);
+    var 翌日 = 作る('input', { id: 直す欄のID(d, '翌日'), type: 'checkbox', 'aria-label': '退勤が0時を過ぎた（翌日の時刻）' });
+    var 元は翌日 = !!d.退勤 && d.退勤.slice(0, 10) !== d.日付;
+    翌日.checked = 元は翌日;
+    直す欄を置く(d, 入れ物, '退勤', '退勤', [作る('div', { class: 'stack' }, [退勤, 作る('span', { class: 'check small' }, [翌日, '0時を過ぎた（翌日の時刻）'])])]);
+    欄たち.push({ 欄: '退勤', 元の値: d.退勤, 新しい値を出す: function () {
+      if (翌日.checked === 元は翌日) {
+        return 変えていなければ元(退勤, d.退勤, function () { return 退勤.value ? (翌日.checked ? 日を足す(d.日付, 1) : d.日付) + ' ' + 退勤.value : ''; });
+      }
+      return 退勤.value ? (翌日.checked ? 日を足す(d.日付, 1) : d.日付) + ' ' + 退勤.value : '';
+    } });
+
+    var 休憩 = 作る('input', { id: 直す欄のID(d, '休憩'), type: 'number', class: 'input', min: '0', max: '600', step: '5', inputmode: 'numeric', value: String(d.休憩分) });
+    直す欄を置く(d, 入れ物, '休憩（分）', '休憩', [休憩]);
+    欄たち.push({ 欄: '休憩', 元の値: String(d.休憩分), 新しい値を出す: function () { return 休憩.value.trim(); } });
+
+    // 朝の理由は、朝の理由を聞いた日か、朝の理由が入っている日だけ出す（2026-12-15）
+    if (d.朝の理由が要る || d.朝の理由) {
+      var 朝の理由 = 理由を選ぶ欄(直す欄のID(d, '朝の理由'), 朝の理由の選択肢一覧(), d.朝の理由);
+      直す欄を置く(d, 入れ物, '朝の理由', '朝の理由', [朝の理由]);
+      欄たち.push({ 欄: '朝の理由', 元の値: d.朝の理由, 新しい値を出す: function () { return 朝の理由.value; } });
+    }
+
+    var 理由 = 理由を選ぶ欄(直す欄のID(d, '理由'), 理由の選択肢一覧(), d.理由);
+    直す欄を置く(d, 入れ物, '理由', '理由', [理由]);
+    欄たち.push({ 欄: '理由', 元の値: d.理由, 新しい値を出す: function () { return 理由.value; } });
+  }
+
+  /** 直す欄のうち、夜の呼び出しの出発と帰着 */
+  function 夜の呼び出しの欄を足す(d, 入れ物, 欄たち) {
+    d.夜.forEach(function (n, i) {
+      var 出発 = 直す時刻の欄(d, '出発' + i, n.出発), 帰着 = 直す時刻の欄(d, '帰着' + i, n.帰着);
+      // 出発は 0:00〜9:00 なら次の日。帰着は出発の時刻より前なら出発の次の日、同じか後なら出発と同じ日
+      var 出発の値 = function () {
+        return 変えていなければ元(出発, n.出発, function () {
+          if (!出発.value) return '';
+          return (出発.value < '09:00' ? 日を足す(d.日付, 1) : d.日付) + ' ' + 出発.value;
+        });
+      };
+      直す欄を置く(d, 入れ物, '夜の出発' + (d.夜.length > 1 ? (i + 1) : ''), '出発' + i, [出発]);
+      直す欄を置く(d, 入れ物, '夜の帰着' + (d.夜.length > 1 ? (i + 1) : ''), '帰着' + i, [帰着]);
+      欄たち.push({ 欄: '出発:' + n.出発ID, 元の値: n.出発, 新しい値を出す: 出発の値 });
+      欄たち.push({ 欄: '帰着:' + n.出発ID, 元の値: n.帰着, 新しい値を出す: function () {
+        var 発 = 出発の値() || n.出発;
+        if (発 === n.出発 && 帰着.value === (n.帰着 ? n.帰着.slice(11, 16) : '')) return n.帰着;
+        if (!帰着.value || !発) return '';
+        return (帰着.value < 発.slice(11, 16) ? 日を足す(発.slice(0, 10), 1) : 発.slice(0, 10)) + ' ' + 帰着.value;
+      } });
+    });
+  }
+
+  /**
+   * 直す欄のうち、非常勤の訪問と家で書く記録（非常勤 B 10）と［訪問を足す］。
+   * 枠: 出す欄が無い日は null。誤り(): 送る前に、時刻の空・終わりと分のそろいを確かめ、最初の誤りの文を返す
+   */
+  function 訪問と記録の欄を作る(d, 欄たち) {
+    var 枠 = 作る('div', { class: 'fix-visits' });
+    var 組たち = [];
+    var 組を足す = function (n, 列, 番号, 新しい) {
+      var 組 = 組の欄を作る(d, n, 列, 番号, 新しい);
+      枠.appendChild(組.行);
+      組.欄たち.forEach(function (f) { 欄たち.push(f); });
+      組たち.push(組);
+    };
+    d.訪問.forEach(function (n, i) { 組を足す(n, '訪問', i + 1, false); });
+    d.記録.forEach(function (n, i) { 組を足す(n, '記録', i + 1, false); });
+    // 何も入れていない「足す訪問」は、どの欄も元の値（空）のままなので送られない
+    var 足した数 = 0;
+    var 訪問を足せる = 月の中身.職員.雇用 === '非常勤' || d.訪問.length > 0;
+    if (訪問を足せる) {
+      var 足す = 作る('button', { type: 'button', class: 'btn ghost small', text: '訪問を足す' });
+      足す.addEventListener('click', function () {
+        var 新ID = 'V-' + 新しい操作ID().replace(/[^0-9a-f]/g, '').slice(0, 12);
+        組を足す({ ID: 新ID, 出発: '', 終了: '', 分: null, 消した: false }, '訪問', ++足した数, true);
+        枠.appendChild(足す);   // ボタンをいつも最後に
+      });
+      枠.appendChild(足す);
+    }
+    return {
+      枠: 訪問を足せる || 組たち.length ? 枠 : null,
+      誤り: function () { return 組たち.map(function (x) { return x.誤り(); }).filter(Boolean)[0] || ''; }
+    };
+  }
+
+  /**
+   * 訪問か記録の1組＝1行（始め・終わり・分・消す）。終わりが始めより前の時刻なら次の日。
+   * 時刻は空にできない（要らない組は「消す」）。足した組は ID を画面で作る（V- と12けた）
+   */
+  function 組の欄を作る(d, n, 列, 番号, 新しい) {
+    var 始 = 列 === '訪問' ? '出発' : '開始', 頭 = 列 === '訪問' ? '訪問の' : '記録の';
+    var 名 = (新しい ? 'n' : 列 === '訪問' ? 'v' : 'r') + 番号;   // 欄の id（足す訪問は n1, n2…）
+    var 始め = 直す時刻の欄(d, 名 + '始め', n[始]), 終わり = 直す時刻の欄(d, 名 + '終わり', n.終了);
+    var 部品 = [始め, document.createTextNode('→'), 終わり];
+    var 分 = null, 消す = null;
+    if (列 === '訪問') {
+      分 = 作る('select', { id: 直す欄のID(d, 名 + '分'), class: 'input', 'aria-label': '訪問の分' });
+      [''].concat(['20', '40', '60']).forEach(function (s) {
+        var o = 作る('option', { value: s, text: s ? s + '分' : '分なし' });
+        if (s === (n.分 ? String(n.分) : '')) o.selected = true;
+        分.appendChild(o);
+      });
+      部品.push(分);
+    }
+    if (!新しい) {
+      消す = 作る('input', { id: 直す欄のID(d, 名 + '消す'), type: 'checkbox', 'aria-label': '消す（数えない）' });
+      消す.checked = !!n.消した;
+      部品.push(作る('span', { class: 'check small' }, [消す, '消す']));
+    }
+    var 題 = 新しい ? '足す訪問' : (列 === '訪問' ? '訪問' : '記録') + 番号;
+    var 行 = 作る('label', { for: 直す欄のID(d, 名 + '始め'), class: 'field' }, [作る('span', { text: 題 }), 作る('div', { class: 'visit-row' }, 部品)]);
+
+    var 始めの値 = function () {
+      return 変えていなければ元(始め, n[始], function () { return 始め.value ? d.日付 + ' ' + 始め.value : ''; });
+    };
+    // 終わりは、触った時だけ作り直す（触っていなければ押した時刻のまま。日付をずらさない）
+    var 終わりの値 = function () {
+      if (終わり.value === (n.終了 ? n.終了.slice(11, 16) : '')) return n.終了;
+      if (!終わり.value) return '';
+      var 発 = 始めの値() || n[始];
+      if (!発) return (n.終了 ? n.終了.slice(0, 10) : d.日付) + ' ' + 終わり.value;
+      return (終わり.value < 発.slice(11, 16) ? 日を足す(発.slice(0, 10), 1) : 発.slice(0, 10)) + ' ' + 終わり.value;
+    };
+    var 欄たち = [
+      { 欄: 頭 + 始 + ':' + n.ID, 元の値: n[始], 新しい値を出す: 始めの値 },
+      { 欄: 頭 + '終了:' + n.ID, 元の値: n.終了, 新しい値を出す: 終わりの値 }
+    ];
+    if (分) 欄たち.push({ 欄: '訪問の分:' + n.ID, 元の値: n.分 ? String(n.分) : '', 新しい値を出す: function () { return 分.value; } });
+    if (消す) 欄たち.push({ 欄: (列 === '訪問' ? '訪問を消す:' : '記録を消す:') + n.ID, 元の値: n.消した ? '消す' : '', 新しい値を出す: function () { return 消す.checked ? '消す' : ''; } });
+
+    var 誤り = function () {
+      if (新しい && !始め.value && !終わり.value && !分.value) return '';   // 何も入れていない「足す訪問」は送らない
+      if ((n[始] && !始めの値()) || (n.終了 && !終わりの値())) return '訪問・記録の時刻は空にできません。要らない時は「消す」に印を付けてください。';
+      if (新しい && (!始め.value || !終わり.value)) return '足す訪問には出発と終了の時刻を入れてください。';
+      if (分 && !!終わりの値() !== !!分.value) return '終了のある訪問には分（20・40・60）を選んでください。終了の無い訪問には選べません。';
+      return '';
+    };
+    return { 行: 行, 欄たち: 欄たち, 誤り: 誤り };
   }
 
   /**
