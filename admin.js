@@ -663,22 +663,12 @@
 
     // 朝の理由は、朝の理由を聞いた日か、朝の理由が入っている日だけ出す（2026-12-15）
     if (d.朝の理由が要る || d.朝の理由) {
-      var 朝の理由 = 作る('select', { id: id('朝の理由'), class: 'input' });
-      [''].concat(朝の理由の選択肢一覧()).forEach(function (s) {
-        var o = 作る('option', { value: s, text: s || 'なし' });
-        if (s === d.朝の理由) o.selected = true;
-        朝の理由.appendChild(o);
-      });
+      var 朝の理由 = 理由を選ぶ欄(id('朝の理由'), 朝の理由の選択肢一覧(), d.朝の理由);
       置く('朝の理由', '朝の理由', [朝の理由]);
       欄たち.push({ 欄: '朝の理由', 元の値: d.朝の理由, 新しい値を出す: function () { return 朝の理由.value; } });
     }
 
-    var 理由 = 作る('select', { id: id('理由'), class: 'input' });
-    [''].concat(理由の選択肢一覧()).forEach(function (s) {
-      var o = 作る('option', { value: s, text: s || 'なし' });
-      if (s === d.理由) o.selected = true;
-      理由.appendChild(o);
-    });
+    var 理由 = 理由を選ぶ欄(id('理由'), 理由の選択肢一覧(), d.理由);
     置く('理由', '理由', [理由]);
     欄たち.push({ 欄: '理由', 元の値: d.理由, 新しい値を出す: function () { return 理由.value; } });
 
@@ -802,8 +792,23 @@
     return 作る('tr', { class: 'fix-row' }, [作る('td', { colspan: '9' }, [用紙])]);
   }
 
+  /**
+   * 直す欄の理由の選択（先頭は「なし」）。今の値が一覧に無い時（裏だけに理由を足した時・古い画面を開いたままの時）は、
+   * 今の値も選択肢に足す。足さないと「なし」が選ばれ、ほかの欄を直しただけで理由が消える（2026-12-22）
+   */
+  function 理由を選ぶ欄(欄のID, 一覧, 今の値) {
+    var 選ぶ = 作る('select', { id: 欄のID, class: 'input' });
+    var 足す値 = 今の値 && 一覧.indexOf(今の値) < 0 ? [今の値] : [];
+    [''].concat(一覧, 足す値).forEach(function (s) {
+      var o = 作る('option', { value: s, text: s || 'なし' });
+      if (s === 今の値) o.selected = true;
+      選ぶ.appendChild(o);
+    });
+    return 選ぶ;
+  }
+
   function 理由の選択肢一覧() {
-    // 裏の選択肢（D で決定）。1か月の表の返事には入っていないので、ここに同じものを持つ
+    // 裏の選択肢（D で決定）。1か月の表の返事には入っていないので、ここに同じものを持つ。裏と違えば admin.test が不合格になる
     return ['記録・申し送り', '事務作業', '訪問が長引いた', '急な対応', '会議・委員会', '勉強（自己研鑽）', '私用', '押すのが遅れただけ'];
   }
 
